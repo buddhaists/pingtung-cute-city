@@ -277,6 +277,7 @@
 "cat": "campus",
 "model": "school",
 "clear": 42,
+"clearBld": true,
 "name": "屏東市復興國小",
 "en": "Fuxing Elementary School",
 "emoji": "🏫",

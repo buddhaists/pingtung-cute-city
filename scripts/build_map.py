@@ -222,6 +222,10 @@ for f in ("b1", "b2"):
         i, j = cell_of(cx, cz)
         if 0 <= i < GW and 0 <= j < GH and grid[j * GW + i] == 5:
             continue
+        # clearBld 的地標：只要建物任一角落進到保留半徑內就整棟拿掉，原地留白不補房子
+        if any(lm.get("clearBld") and min(math.dist(p, lm_pos[lm["id"]]) for p in pts) < lm["clear"] for lm in LMS):
+            mark_poly(pts, 5, over=True)
+            continue
         bt = t.get("building", "yes")
         lv = None
         try:
