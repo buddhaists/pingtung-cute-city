@@ -17,39 +17,40 @@ const CATS = {
   park: { zh: '🌳 公園水岸', en: '🌳 Parks', c: '#3fae6a' },
   city: { zh: '🏙️ 城市地標', en: '🏙️ City', c: '#3f8fd6' },
   food: { zh: '🍢 夜市美食', en: '🍢 Food', c: '#e6a020' },
+  campus: { zh: '🎓 校園', en: '🎓 Campus', c: '#8a63d2' },
 };
 const T = {
   zh: {
-    title: '🌴 屏東市 3D 可愛地圖', sub: '20 個人氣景點｜眷村文創・古蹟廟宇・夜市美食・森林圖書館',
+    title: '🌴 屏東市 3D 可愛地圖', sub: () => `${LMS.length} 個景點｜眷村文創・古蹟廟宇・夜市美食・校園・大武山`,
     collapse: '⚙️ 收合', expand: '⚙️ 展開', morning: '🌅 晨', noon: '☀️ 晝', dusk: '🌇 夕', night: '🌙 夜',
     tour: '🎬 自動導覽', bus: '🚌 搭車逛屏東', flow: '⏩ 時間流動', fire: '🎆 星光煙火', rain: '🌧️ 下雨',
     top: '🗺️ 俯視', iso: '🧊 3D 視角', music: '🎵 音樂：關', musicOn: '🎵 音樂：開', sfx: '🔊 音效', labels: '🏷️ 地標：開', labelsOff: '🏷️ 地標：關',
     share: '🔗 分享視角', post: '📸 明信片', home: '🏠 城市全景', pano: '🏔️ 高屏溪眺望', mini: '🗺️ 雷達小地圖', panoHi: '🏔️ 從高屏溪眺望屏東市與大武山', scenic: '🌄 風景點',
     help: '左鍵旋轉 · 右鍵平移 · 滾輪縮放 · 點車可跟隨 · 找 3 隻隱藏動物',
     all: '全部', search: '🔍 搜尋景點（夜市、廟、公園…）', overview: '🗺️ 屏東市全景',
-    stamped: '🎴 已收集這枚章', getStamp: (n, k) => `🎴 獲得「${n}」章！（${k}/20）`, fly: '📍 飛過去', next: '下一站 ➜',
+    stamped: '🎴 已收集這枚章', getStamp: (n, k) => `🎴 獲得「${n}」章！（${k}/${LMS.length}）`, fly: '📍 飛過去', next: '下一站 ➜',
     stampBook: '🎴 屏東集章冊', animals: '🥚 隱藏動物', animalHint: '提示：一隻在公園的樹上、一隻在萬年溪邊、一隻在眷村屋頂。',
     found: n => `🎉 找到${n}了！`, aNames: { monkey: '阿猴小猴', egret: '萬年溪白鷺鷥', cat: '眷村橘貓' },
     shareOk: '🔗 已複製這個景點的連結', shareNo: '🔗 請從網址列複製連結', shareFirst: '先點一個景點，再分享視角',
     postTitle: '📸 屏東明信片', postHint: '在圖片上按右鍵（手機長按）即可儲存。', postGreet: '來自屏東的問候',
-    certTitle: '🏆 屏東市集章達人', certText: '恭喜集滿 20 枚屏東市景點章！',
+    certTitle: '🏆 屏東市集章達人', certText: () => `恭喜集滿 ${LMS.length} 枚屏東市景點章！`,
     busOn: '🚌 觀光巴士出發！從屏東車站繞一圈', tourOn: '🎬 自動導覽開始（點地圖可停止）', followCar: '🚗 跟著這台車（拖曳地圖可取消）',
     wxOff: '☀️ 屏東市',
   },
   en: {
-    title: '🌴 Pingtung City 3D Cute Map', sub: '20 top spots | Military villages · Heritage · Night market · Forest library',
+    title: '🌴 Pingtung City 3D Cute Map', sub: () => `${LMS.length} spots | Military villages · Heritage · Night market · Campus · Dawu range`,
     collapse: '⚙️ Hide', expand: '⚙️ Menu', morning: '🌅 Dawn', noon: '☀️ Noon', dusk: '🌇 Dusk', night: '🌙 Night',
     tour: '🎬 Auto tour', bus: '🚌 Bus tour', flow: '⏩ Time flow', fire: '🎆 Fireworks', rain: '🌧️ Rain',
     top: '🗺️ Top view', iso: '🧊 3D view', music: '🎵 Music: off', musicOn: '🎵 Music: on', sfx: '🔊 Sound', labels: '🏷️ Labels: on', labelsOff: '🏷️ Labels: off',
     share: '🔗 Share view', post: '📸 Postcard', home: '🏠 City view', pano: '🏔️ River view', mini: '🗺️ Mini map', panoHi: '🏔️ Pingtung and the Dawu range, seen from the Gaoping River', scenic: '🌄 Scenic view',
     help: 'Left-drag rotate · Right-drag pan · Wheel zoom · Click a car to follow · Find 3 hidden animals',
     all: 'All', search: '🔍 Search spots…', overview: '🗺️ Whole city',
-    stamped: '🎴 Stamp collected', getStamp: (n, k) => `🎴 New stamp: ${n} (${k}/20)`, fly: '📍 Fly there', next: 'Next ➜',
+    stamped: '🎴 Stamp collected', getStamp: (n, k) => `🎴 New stamp: ${n} (${k}/${LMS.length})`, fly: '📍 Fly there', next: 'Next ➜',
     stampBook: '🎴 Pingtung Stamp Book', animals: '🥚 Hidden animals', animalHint: 'Hints: one in a park tree, one by Wannian Creek, one on a village roof.',
     found: n => `🎉 You found the ${n}!`, aNames: { monkey: 'Ahou monkey', egret: 'creek egret', cat: 'village cat' },
     shareOk: '🔗 Link copied', shareNo: '🔗 Copy the link from the address bar', shareFirst: 'Pick a spot first, then share',
     postTitle: '📸 Pingtung Postcard', postHint: 'Right-click (or long-press) the image to save it.', postGreet: 'Greetings from Pingtung',
-    certTitle: '🏆 Pingtung Stamp Master', certText: 'You collected all 20 Pingtung City stamps!',
+    certTitle: '🏆 Pingtung Stamp Master', certText: () => `You collected all ${LMS.length} Pingtung City stamps!`,
     busOn: '🚌 The tour bus departs from Pingtung Station', tourOn: '🎬 Auto tour (click the map to stop)', followCar: '🚗 Following this car (drag to stop)',
     wxOff: '☀️ Pingtung',
   },
@@ -691,7 +692,7 @@ function showExtra(ex) {
 function renderTexts() {
   for (const ex of EXTRAS) { ex.el.querySelector('.n').textContent = LANG === 'zh' ? ex.name : ex.en; ex.el.classList.toggle('hide', !showLabels); }
   document.documentElement.lang = LANG === 'zh' ? 'zh-Hant' : 'en';
-  for (const el of document.querySelectorAll('[data-k]')) { const v = T[LANG][el.dataset.k]; if (typeof v === 'string') el.textContent = v; }
+  for (const el of document.querySelectorAll('[data-k]')) { const v = T[LANG][el.dataset.k]; if (typeof v === 'string') el.textContent = v; else if (el.dataset.k === 'sub') el.textContent = v(); }
   $('#lang').textContent = LANG === 'zh' ? '🌐 EN' : '🌐 中文';
   $('#collapse').textContent = $('#ctrl').classList.contains('collapsed') ? t('expand') : t('collapse');
   $('#music').textContent = musicOn ? t('musicOn') : t('music');
@@ -728,7 +729,7 @@ function renderList() {
   document.documentElement.style.setProperty('--bh', $('#bottom').offsetHeight + 'px');
 }
 function updateChips() {
-  $('#stampChip').textContent = `🎴 ${stamps.size}/20`;
+  $('#stampChip').textContent = `🎴 ${stamps.size}/${LMS.length}`;
   $('#animalChip').textContent = `🥚 ${found.size}/3`;
 }
 let toastT;
@@ -858,7 +859,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#mo
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').classList.remove('show'); });
 function modal(html) { $('#mbody').innerHTML = html; $('#modal').classList.add('show'); }
 function showBook() {
-  modal(`<h3>${t('stampBook')}（${stamps.size}/20）</h3><div class="book">${LMS.map(lm => `<button class="st${stamps.has(lm.id) ? ' got' : ''}" data-id="${lm.id}"><div class="b">${lm.emoji}</div>${esc(nm(lm))}</button>`).join('')}</div>`);
+  modal(`<h3>${t('stampBook')}（${stamps.size}/${LMS.length}）</h3><div class="book">${LMS.map(lm => `<button class="st${stamps.has(lm.id) ? ' got' : ''}" data-id="${lm.id}"><div class="b">${lm.emoji}</div>${esc(nm(lm))}</button>`).join('')}</div>`);
   for (const b of document.querySelectorAll('.st')) b.onclick = () => { $('#modal').classList.remove('show'); select(b.dataset.id); };
 }
 function showAnimals() {
@@ -867,7 +868,7 @@ function showAnimals() {
 }
 function showCert() {
   const d = new Date();
-  modal(`<div class="cert"><div class="big">🏆</div><h3>${t('certTitle')}</h3><p>${t('certText')}</p><p>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}</p></div>`);
+  modal(`<div class="cert"><div class="big">🏆</div><h3>${t('certTitle')}</h3><p>${t('certText')()}</p><p>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}</p></div>`);
   sfx('yay');
 }
 function makePostcard() {

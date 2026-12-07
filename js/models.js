@@ -356,7 +356,68 @@ function craft(g) {
   for (let i = 0; i <= 12; i++) B(g, ['#ff7a59', '#ffd23f', '#4aa8e8', '#3fae6a'][i % 4], .9, 1, .05, -24 + i * 4, 3.6 - Math.sin(i / 12 * PI) * .7, 6);
 }
 
+// ---------------- 校園：國立屏東大學 ----------------
+function track(g, x, z, rx, rz, ry = 0) {
+  const t = sub(g, x, 0, z, ry);
+  add(t, CYL(32), '#d9674e', 0, 0, 0, rx, .3, rz);
+  add(t, CYL(32), '#7cc66a', 0, .05, 0, rx - 5, .32, rz - 5);
+  for (const k of [-1, 1]) B(t, '#ffffff', 1.2, .4, rz * 1.1, k * (rx - 9), .1, 0);
+}
+function university(g) {
+  // 行政大樓＋鐘塔
+  B(g, '#ece4d6', 46, 13, 15, 0, 0, -16);
+  for (let y = 2.5; y < 13; y += 3.4) B(g, '#6c86a0', 44, 1.3, .2, 0, y, -8.45);
+  B(g, '#d8cdbb', 48, .8, 17, 0, 13, -16);
+  B(g, '#e3d6c2', 10, 26, 10, 0, 0, -12); B(g, '#c96f4a', 11, 1, 11, 0, 26, -12); P(g, '#b85a3c', 11, 5, 11, 0, 27, -12);
+  add(g, new THREE.CylinderGeometry(2.6, 2.6, .5, 24), '#ffffff', 0, 21, -6.9, 1, 1, 1, 0, PI / 2, 0);
+  B(g, '#3b2f2a', .35, 2, .2, 0, 21, -6.55); B(g, '#3b2f2a', 1.6, .35, .2, .6, 21, -6.55);
+  // 教學大樓
+  B(g, '#f4eee4', 15, 11, 34, -32, 0, 10); for (let y = 2.5; y < 11; y += 3.4) B(g, '#6c86a0', .2, 1.3, 32, -24.45, y, 10);
+  B(g, '#7cc66a', 15.4, .6, 34.4, -32, 11, 10);
+  B(g, '#f4eee4', 15, 9, 26, 34, 0, -2); B(g, '#d8cdbb', 15.6, .6, 26.6, 34, 9, -2);
+  // 操場與校門
+  track(g, 4, 30, 26, 15);
+  for (const x of [-9, 9]) B(g, '#8a6f5a', 1.6, 6, 1.6, x, 0, 54);
+  B(g, '#6d5646', 21, 1.4, 2, 0, 6, 54);
+  sign(g, '國立屏東大學', 13, 2.2, 0, 4.2, 55.05, '#ffffff', '#1f4e8c');
+  // 學士帽雕塑
+  C(g, '#d9d2c4', 2, 2.5, 22, 0, 48, 12); B(g, '#2b2f3a', 5.4, .5, 5.4, 22, 4.6, 48, PI / 4); C(g, '#2b2f3a', 1.6, 1.6, 22, 2.8, 48, 12);
+  C(g, '#ffd23f', .12, 2.4, 24.4, 2.6, 48, 6);
+  for (const [x, z] of [[-48, -20], [-48, 34], [48, 24], [48, -24], [-20, 50], [26, 54], [-40, 50], [40, 40]]) tree(g, x, z, 1.3, (x + z) % 3 === 0 ? 1 : 0);
+  const pc = ['#4aa8e8', '#ff7a59', '#3fae6a', '#b48cff'];
+  for (let i = 0; i < 8; i++) person(g, -14 + i * 4, 44 + (i % 2) * 3, pc[i % 4]);
+}
+
+// ---------------- 校園：屏東市復興國小 ----------------
+function school(g) {
+  const wall = '#fbeed2', band = '#f29d38';
+  B(g, wall, 42, 10, 9, 0, 0, -16); B(g, band, 43, .8, 9.6, 0, 10, -16);
+  for (const k of [-1, 1]) { B(g, wall, 9, 10, 24, k * 20.5, 0, -1); B(g, band, 9.6, .8, 25, k * 20.5, 10, -1); }
+  for (let y = 2; y < 10; y += 3.3) { B(g, '#6c86a0', 38, 1.3, .2, 0, y, -11.45); for (const k of [-1, 1]) B(g, '#6c86a0', .2, 1.3, 20, k * 15.95, y, -1); }
+  B(g, '#ffffff', 8, 13, 9.4, 0, 0, -16); P(g, '#e8735a', 9, 4, 10, 0, 13, -16);
+  add(g, new THREE.CylinderGeometry(1.8, 1.8, .4, 20), '#ffffff', 0, 10, -11.2, 1, 1, 1, 0, PI / 2, 0);
+  // 操場、司令台、國旗
+  track(g, 0, 16, 17, 10);
+  B(g, '#e9e2d4', 8, 1.2, 4, 0, 0, 2.5); G(g, '#4aa8e8', 4.6, 1.6, 9, 0, 3.4, 2.5, PI / 2);
+  for (const x of [-3.6, 3.6]) B(g, '#ffffff', .3, 2.2, .3, x, 1.2, 2.5);
+  C(g, '#ffffff', .15, 12, 12, 0, 4, 6); B(g, '#e8473b', 3, 2, .1, 13.6, 10, 4);
+  // 遊戲場（溜滑梯、鞦韆）
+  const pg = sub(g, -15, 0, 20);
+  B(pg, '#ffd23f', 3, 3.4, 3); K(pg, '#ff7a59', 2.6, 2, 0, 3.4, 0, 4);
+  const sl = add(pg, BOXC, '#4aa8e8', 0, 1.8, 3.6, 1.6, .25, 4.4); sl.rotation.x = .7;
+  for (const x of [4, 8]) B(pg, '#3fae6a', .3, 3, .3, x, 0, 0);
+  B(pg, '#3fae6a', 4.4, .3, .3, 6, 3, 0); B(pg, '#ff7a59', 1, .2, .6, 6, 1, 0);
+  // 校門與招牌
+  for (const x of [-7, 7]) B(g, '#c9a27a', 1.4, 4, 1.4, x, 0, 30);
+  B(g, band, 16, 1.2, 1.6, 0, 4, 30);
+  sign(g, '復興國小', 8, 1.8, 0, 2.6, 30.8, '#ffffff', '#c2452d');
+  for (const [x, z] of [[-26, 14], [26, 14], [-26, 26], [26, 26], [-12, -26], [12, -26]]) tree(g, x, z, 1.25, 2 * ((x > 0) | 0));
+  const pc = ['#ff7a59', '#4aa8e8', '#ffcf4a', '#3fae6a', '#ff9fb2'];
+  for (let i = 0; i < 10; i++) person(g, -8 + (i * 7 % 17), 12 + (i * 5 % 9), pc[i % 5]);
+}
+
 const BUILDERS = {
+  university, school,
   victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
   temple: (g, lm) => temple(g, lm.id === 'cifeng'),
   hall: (g, lm) => hall(g, lm.id === 'zongsheng'),

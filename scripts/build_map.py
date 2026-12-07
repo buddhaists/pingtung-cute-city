@@ -361,8 +361,8 @@ def dijkstra(s, t):
 
 
 BUS = ["station", "cifeng", "victory", "academy", "northmarket", "library", "zhirenting",
-       "pingtungpark", "citygate", "artmuseum", "nightmarket", "zongsheng", "sugar",
-       "countypark", "tobacco", "theater", "station"]
+       "pingtungpark", "citygate", "artmuseum", "nightmarket", "zongsheng", "sugar", "fuxing",
+       "countypark", "tobacco", "theater", "ptu", "station"]
 route, stops = [], []
 prev_node = None
 for sid in BUS:
