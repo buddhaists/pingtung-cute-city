@@ -608,6 +608,7 @@ function applyTime() {
   hemi.color.set(lerpHex(A[5], Bk[5], k)); hemi.groundColor.set(lerpHex(A[6], Bk[6], k)); hemi.intensity = L(7);
   const night = L(8); U.night.value = night;
   SHARED.lantern.emissiveIntensity = .25 + night * 1.6; SHARED.bulb.emissiveIntensity = .2 + night * 1.8; SHARED.glass.emissiveIntensity = night * .55;
+  SHARED.ledPink.emissiveIntensity = night * 1.6; SHARED.ledBlue.emissiveIntensity = night * 1.6;
   const el = Math.max(.25, Math.sin((hour - 6) / 12 * Math.PI)), az = (hour - 6) / 12 * Math.PI;
   sunDir.set(Math.cos(az) * .8, el + .2, .55).normalize();
   if (hour < 6 || hour > 18.6) sunDir.set(-.4, .9, .3).normalize(); // 月光

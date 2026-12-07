@@ -213,25 +213,29 @@
 "id": "yokebridge",
 "cat": "park",
 "model": "yokebridge",
-"clear": 9,
+"clear": 6,
 "clearPath": [
 [
-22.66519,
-120.485
+22.665952,
+120.484296
 ],
 [
-22.66679,
-120.4847
+22.66498,
+120.48359
+],
+[
+22.665117,
+120.484783
 ]
 ],
 "rotY": 0,
-"name": "萬年溪景觀橋（牛軛橋）",
+"name": "萬年溪景觀橋",
 "en": "Wannian Creek Landscape Bridge",
 "emoji": "🌉",
-"lat": 22.66599,
-"lon": 120.48485,
-"desc": "專供行人與單車通行的景觀陸橋，一口氣跨過萬年溪和自由路西段，把萬年公園和忠烈祠旁的勞工公園連在一起。橋身微微彎成牛軛的形狀，所以大家也叫它「牛軛橋」。",
-"descEn": "A pedestrian and cycling bridge that crosses Wannian Creek and Ziyou Road West in one go, linking Wannian Park with Labor Park beside the Martyrs' Shrine. Its gently curved, yoke-like shape gives it the nickname \"Oxbow Bridge\"."
+"lat": 22.66498,
+"lon": 120.48359,
+"desc": "2013 年底啟用的人行與單車景觀橋，全長約 254.7 公尺、寬 2 到 8 公尺，一口氣跨過自由路、萬年溪和自立路，把忠烈祠旁的勞工公園和萬年公園連在一起。矩形鋼骨主樑以弧形跨越溪面，俯瞰像「牛車掛」，也像一對牛角或展開的翅膀；晚上橋腹與頂棚會亮起彩色光雕。",
+"descEn": "A pedestrian and cycling bridge opened in late 2013: about 254.7 m long and 2–8 m wide, it crosses Ziyou Road, Wannian Creek and Zili Road to link Labor Park (beside the Martyrs' Shrine) with Wannian Park. Its curved rectangular steel girders look like an ox-cart yoke, a pair of horns or spread wings from above, and its underside and canopy glow with coloured lights at night."
 },
 {
 "id": "theater",
