@@ -210,6 +210,30 @@
 "descEn": "A creek winding through the city, lined with walking and cycling paths."
 },
 {
+"id": "yokebridge",
+"cat": "park",
+"model": "yokebridge",
+"clear": 9,
+"clearPath": [
+[
+22.66519,
+120.485
+],
+[
+22.66679,
+120.4847
+]
+],
+"rotY": 0,
+"name": "萬年溪景觀橋（牛軛橋）",
+"en": "Wannian Creek Landscape Bridge",
+"emoji": "🌉",
+"lat": 22.66599,
+"lon": 120.48485,
+"desc": "專供行人與單車通行的景觀陸橋，一口氣跨過萬年溪和自由路西段，把萬年公園和忠烈祠旁的勞工公園連在一起。橋身微微彎成牛軛的形狀，所以大家也叫它「牛軛橋」。",
+"descEn": "A pedestrian and cycling bridge that crosses Wannian Creek and Ziyou Road West in one go, linking Wannian Park with Labor Park beside the Martyrs' Shrine. Its gently curved, yoke-like shape gives it the nickname \"Oxbow Bridge\"."
+},
+{
 "id": "theater",
 "cat": "city",
 "model": "theater",

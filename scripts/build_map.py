@@ -197,7 +197,12 @@ for e in load("green"):
 
 # 地標保留區
 for lm in LMS:
-    if lm["clear"] > 0:
+    if lm["clear"] > 0 and lm.get("clearPath"):
+        # 細長的地標（例如陸橋）：沿 clearPath 折線清出寬 2×clear 的帶狀空地
+        pp = [proj(a, b) for a, b in lm["clearPath"]]
+        for (x1, z1), (x2, z2) in zip(pp, pp[1:]):
+            mark_seg(x1, z1, x2, z2, lm["clear"], 5)
+    elif lm["clear"] > 0:
         x, z = lm_pos[lm["id"]]
         mark_seg(x, z, x + .01, z, lm["clear"], 5)
 

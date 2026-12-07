@@ -765,7 +765,7 @@ function select(id, opts = {}) {
 let fly = null;
 function flyTo(id, zoom) {
   const p = LM[id].pos;
-  flyToPos(new THREE.Vector3(p.x, 0, p.z), zoom ?? (['victory', 'tobacco', 'station', 'countypark', 'library', 'theater'].includes(id) ? 3.2 : 4.2));
+  flyToPos(new THREE.Vector3(p.x, 0, p.z), zoom ?? (['victory', 'tobacco', 'station', 'countypark', 'library', 'theater', 'yokebridge'].includes(id) ? 3.2 : 4.2));
 }
 function flyToPos(target, zoom, dur = 1300, phi, theta) {
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));

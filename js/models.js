@@ -687,6 +687,83 @@ function sugarmuseum(g) {
   person(g, 1, 13, '#e9a23b'); person(g, -6, 11, '#2d5c8a');
 }
 
+// ---------------- 萬年溪景觀橋（牛軛橋）：人行＋單車陸橋 ----------------
+// 以兩點之間放一塊有坡度的板（a、b 為 [x, y, z]），w 為寬、t 為厚，沿 a→b 方向
+function slab(g, c, a, b, w, t) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz);
+  const m = add(g, BOXC, c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(h, dy) + .06, t, w);
+  m.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, h), 'YZX');
+  return m;
+}
+// 南端落在萬年公園北緣，往北依序跨過自立路、萬年溪、自由路、自由路西段（世界座標：x 向東、z 向南，公尺）
+function yokebridge(g) {
+  const [s, L] = seg(g, 15.4, 88.5, -15.4, -88.5); // 本地 x：南 → 北，本地 z：橫向
+  const H = 6.6, r0 = 42 / 180, r1 = 150 / 180;
+  const ease = u => u * u * (3 - 2 * u);
+  const hAt = t => t < r0 ? H * ease(t / r0) : t > r1 ? H * ease((1 - t) / (1 - r1)) : H + 1.1 * Math.sin(PI * (t - r0) / (r1 - r0));
+  const pt = t => [-L / 2 + t * L, hAt(t), -7 * Math.sin(PI * t)]; // 平面上彎成牛軛的弧形
+  // 沿橋身的點 t，橫向偏移 o、垂直偏移 y
+  const at = (t, o = 0, y = 0) => {
+    const p = pt(t), q = pt(Math.min(1, t + .002)), r = pt(Math.max(0, t - .002));
+    const dx = q[0] - r[0], dz = q[2] - r[2], n = Math.hypot(dx, dz);
+    return [p[0] - dz / n * o, p[1] + y, p[2] + dx / n * o];
+  };
+  const N = 48, W = 5.4;
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N;
+    slab(s, '#ece6da', at(t0, 0, -.4), at(t1, 0, -.4), W, .8); // 橋面板
+    slab(s, '#d98a5c', at(t0, -1.1, .04), at(t1, -1.1, .04), 2.8, .1); // 人行步道（紅磚色）
+    slab(s, '#5fae6e', at(t0, 1.45, .04), at(t1, 1.45, .04), 1.8, .1); // 單車道（綠色）
+    for (const k of [-1, 1]) {
+      const o = k * (W / 2 - .15);
+      slab(s, '#ffffff', at(t0, o, 1.25), at(t1, o, 1.25), .22, .2); // 扶手
+      slab(s, '#a9dcef', at(t0, o, .65), at(t1, o, .65), .08, .95); // 淺藍色欄杆板
+      const p = at(t0, o); B(s, '#ffffff', .2, 1.3, .2, p[0], p[1], p[2]);
+    }
+    // 橋墩
+    if (i % 3 === 1 && hAt(t0) > 2) { const p = at(t0); C(s, '#d8d2c6', .75, p[1] - .8, p[0], 0, p[2], 10); }
+    // 路燈：左右交錯
+    if (i % 5 === 2) {
+      const p = at(t0, (i % 10 === 2 ? 1 : -1) * (W / 2 + .2));
+      C(s, '#4a4f58', .12, 3.6, p[0], p[1], p[2], 6); S(s, SHARED.bulb, .45, p[0], p[1] + 3.8, p[2]);
+    }
+  }
+  // 主跨：跨越自由路與自由路西段的白色提籃式雙拱，頂部向內收
+  const ta = .44, tb = .84, NA = 18;
+  for (let k = 0; k < NA; k++) {
+    const u0 = k / NA, u1 = (k + 1) / NA;
+    for (const side of [-1, 1]) {
+      const off = u => side * (W / 2 + .5 - 2.2 * Math.sin(PI * u));
+      const a = at(ta + (tb - ta) * u0, off(u0), 14 * Math.sin(PI * u0));
+      const b = at(ta + (tb - ta) * u1, off(u1), 14 * Math.sin(PI * u1));
+      slab(s, '#ffffff', a, b, .7, .7);
+      if (k > 0) { const d = at(ta + (tb - ta) * u0, side * (W / 2 - .15), 1.2); slab(s, '#cfd8de', d, a, .08, .08); } // 吊索
+    }
+  }
+  for (const t of [ta, tb]) for (const side of [-1, 1]) { const p = at(t, side * (W / 2 + .5)); B(s, '#e4e0d6', 1.6, 1.4, 1.6, p[0], p[1] - .6, p[2]); }
+  // 兩端小廣場、招牌、花台與樹
+  for (const [t, dir] of [[0, -1], [1, 1]]) {
+    const p = at(t), e = [p[0] + dir * 5, 0, p[2]];
+    C(s, '#d9cfbf', 7, .25, e[0], 0, e[2], 18);
+    for (const k of [-1, 1]) { B(s, '#b88b5e', 3.2, .8, 1.2, e[0], .25, e[2] + k * 5.2); flowers(s, e[0] - 1.5, e[2] + k * 5.2 - .5, 3, 1, 6); }
+    tree(s, e[0] + dir * 5, e[2] - 7, 1.3, 0); tree(s, e[0] + dir * 4, e[2] + 7, 1.2, 2);
+  }
+  { const p = at(0); sign(s, '萬年溪景觀橋', 7, 1.4, p[0] - 9, 2.3, p[2], '#fff6df', '#2f6e4c', -PI / 2);
+    for (const k of [-1, 1]) B(s, '#6b4a32', .35, 2.3, .35, p[0] - 9, 0, p[2] + k * 3); }
+  // 橋上的行人與騎單車的人
+  const onDeck = (t, o, c, bike) => {
+    const p = at(t, o), q = at(Math.min(1, t + .01), o);
+    const r = sub(s, p[0], p[1], p[2], Math.atan2(-(q[2] - p[2]), q[0] - p[0]));
+    if (bike) {
+      for (const x of [-.65, .65]) add(r, SPH, '#333a40', x, .45, 0, .45, .45, .07);
+      B(r, '#e2574c', 1.3, .12, .12, 0, .62, 0); B(r, '#e2574c', .12, .5, .12, -.15, .6, 0);
+      C(r, c, .38, 1, -.15, 1.05, 0, 8); S(r, '#f6d3b3', .36, -.15, 2.35, 0);
+    } else { C(r, c, .45, 1.3, 0, 0, 0, 8); S(r, '#f6d3b3', .42, 0, 1.65, 0); }
+  };
+  onDeck(.3, -1.2, '#e9a23b'); onDeck(.33, -.8, '#2d5c8a'); onDeck(.62, -1.1, '#ff9fb2');
+  onDeck(.48, 1.45, '#3f8f6b', true); onDeck(.72, 1.45, '#4aa8e8', true); onDeck(.18, 1.45, '#c2452d', true);
+}
+
 // ---------------- 校園：國立屏東大學 ----------------
 function track(g, x, z, rx, rz, ry = 0) {
   const t = sub(g, x, 0, z, ry);
@@ -748,7 +825,7 @@ function school(g) {
 }
 
 const BUILDERS = {
-  sugaroffice, sugarmuseum, university, school,
+  sugaroffice, sugarmuseum, university, school, yokebridge,
   victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
   cifeng, haifeng,
   temple: (g, lm) => temple(g, false),
