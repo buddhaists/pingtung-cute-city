@@ -144,14 +144,16 @@
 "id": "countypark",
 "cat": "park",
 "model": "countypark",
-"clear": 28,
+"clear": 90,
 "name": "屏東縣民公園",
 "en": "Pingtung County Park",
 "emoji": "🗼",
 "lat": 22.65905,
 "lon": 120.49575,
 "desc": "台糖舊紙漿廠改造的公園，保留荒廢多年的工業遺址地基，結合殺蛇溪畔打造秘境花園、地景劇場與地標塔，屏東人氣前三名。",
-"descEn": "A former paper-pulp mill turned park, with industrial ruins, a landmark tower and creek-side gardens."
+"descEn": "A former paper-pulp mill turned park, with industrial ruins, a landmark tower and creek-side gardens.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "pingtungpark",
@@ -161,8 +163,8 @@
 "name": "屏東公園",
 "en": "Pingtung Park",
 "emoji": "🌳",
-"lat": 22.67599,
-"lon": 120.49267,
+"lat": 22.67465,
+"lon": 120.49231,
 "desc": "1902 年設立，是日治時期臺灣第三座都市公園。曾改名中山公園，2016 年改回原名，園內還有阿猴神社遺跡。",
 "descEn": "Founded in 1902, one of Taiwan's earliest urban parks, with remains of the Ahou Shrine."
 },
@@ -175,7 +177,7 @@
 "en": "Millennium Park",
 "emoji": "🌴",
 "lat": 22.6778,
-"lon": 120.5011,
+"lon": 120.50063,
 "desc": "屏東市區的大型綠地，草坡、樹林和步道環繞，縣立圖書館總館就在公園裡。",
 "descEn": "A big green park in the city, home to the county library."
 },
@@ -248,33 +250,38 @@
 "lat": 22.6696,
 "lon": 120.49068,
 "desc": "民族路一帶的老字號夜市，招牌是屏東肉圓，還有汕頭牛肉火鍋和各種小吃。",
-"descEn": "The classic night market on Minzu Road — famous for meatballs (bawan) and Shantou beef hotpot."
+"descEn": "The classic night market on Minzu Road — famous for meatballs (bawan) and Shantou beef hotpot.",
+"rotY": -16
 },
 {
 "id": "northmarket",
 "cat": "food",
 "model": "market",
-"clear": 24,
+"clear": 36,
 "name": "北區市場",
 "en": "North District Market",
 "emoji": "🥟",
 "lat": 22.68077,
 "lon": 120.49266,
 "desc": "在地人的早餐和肉圓一級戰區，從一顆肉圓開始認識「阿猴」最對味。",
-"descEn": "A local market and 'bawan battleground' — the tastiest way to meet old Ahou."
+"descEn": "A local market and 'bawan battleground' — the tastiest way to meet old Ahou.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "sugar",
 "cat": "food",
 "model": "sugar",
-"clear": 20,
+"clear": 26,
 "name": "屏東糖廠冰店",
 "en": "Pingtung Sugar Factory Ice Shop",
 "emoji": "🍧",
 "lat": 22.66212,
 "lon": 120.49239,
 "desc": "台糖屏東糖廠廠區裡的冰店，糖廠冰品是很多屏東人的夏日回憶。",
-"descEn": "The ice shop inside the Taiwan Sugar factory — a sweet Pingtung summer memory."
+"descEn": "The ice shop inside the Taiwan Sugar factory — a sweet Pingtung summer memory.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "sugaroffice",

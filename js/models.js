@@ -173,7 +173,8 @@ function tobacco(g) {
 }
 
 // ---------------- 招牌地標 3：縣民公園 ----------------
-function countypark(g) {
+function countyparkRuins(g) {
+  // 公園西南側：紙漿廠遺構、地景劇場與地標塔（衛星圖西南側綠地）
   const H = 36;
   C(g, '#e9e4da', 5, 1.4, 0, 0, 0, 10);
   for (let i = 0; i < 4; i++) {
@@ -194,8 +195,29 @@ function countypark(g) {
     const m = add(g, new THREE.CylinderGeometry(16 - k * 2.6, 16 - k * 2.6, .7, 24, 1, false, 0, PI), k % 2 ? '#a9d98a' : '#ddd5c6', 18, k * .7 + .35, 26, 1, 1, 1);
     m.rotation.y = PI / 2;
   }
-  flowers(g, -50, 14, 34, 10, 40);
-  tree(g, 14, -14, 1.3, 2); tree(g, -8, 20, 1.2, 0); tree(g, 26, 4, 1.1, 1);
+
+}
+function countypark(g) {
+  // 依衛星圖：縣民公園內的屏東紙廠舊倉庫群——北側舊廠房（約 98×66 m，屋頂三列，中列西半為紅色）、
+  // 南側淺灰多連棟大倉庫（森呼C 親子冒險倉，約 90×77 m），東側廣場與森林花園
+  const n = sub(g, -15.5, 0, -16.5, -.33);
+  B(n, '#a39a8c', 98, 7, 66);
+  for (const [z, c1, c2] of [[-22, '#4f5359', '#4f5359'], [0, '#8e4038', '#62666c'], [22, '#55595f', '#55595f']]) {
+    G(n, c1, 22.4, 4, 49.6, -24.5, 7, z, PI / 2); G(n, c2, 22.4, 4, 49.6, 24.5, 7, z, PI / 2);
+    for (let x = -45; x <= 45; x += 6) B(n, '#dfe4e8', 1.6, .3, 1, x, 8.6, z + 6);
+  }
+  for (let x = -44; x <= 44; x += 8) B(n, '#5d6f80', 3, 2, .2, x, 2.4, 33.05);
+  const sth = sub(g, -28, 0, 75, -.25);
+  B(sth, '#e4e2dc', 90, 8, 77);
+  for (let i = 0; i < 7; i++) G(sth, '#c9ccd0', 12.9, 3.4, 78, -38.6 + i * 12.86, 8, 0);
+  add(sth, BOX, SHARED.glass, 0, 1, -38.6, 30, 5, .4);
+  sign(sth, '森呼C 親子冒險倉', 14, 2.2, 0, 6.6, -38.9, '#ffffff', '#3f8f6b', PI);
+  // 東側廣場與森林花園
+  B(g, '#d8d2c4', 40, .15, 90, 52, 0, 20);
+  for (let i = 0; i < 14; i++) tree(g, 80 + (i % 4) * 9, -30 + Math.floor(i / 4) * 18, 1.2 + (i % 3) * .2, i % 3 === 0 ? 2 : 0);
+  flowers(g, 70, 40, 30, 16, 40);
+  countyparkRuins(sub(g, -112, 0, 0));
+  for (const [x, z] of [[40, -50], [-60, 30], [20, 40], [-70, -50]]) tree(g, x, z, 1.4, 0);
 }
 
 // ---------------- 招牌地標 4：森林圖書館 ----------------
@@ -490,24 +512,36 @@ function river(g) {
   C(g, '#4aa8e8', .35, 1.2, -9, 0, 7, 8); S(g, '#f6d3b3', .35, -9, 1.5, 7);
 }
 function market(g) {
-  for (const x of [-14, 0, 14]) for (const z of [-10, 10]) B(g, '#9aa3ab', .7, 7, .7, x, 0, z);
-  G(g, '#5a8fc2', 24, 4, 32, 0, 7, 0, PI / 2);
+  // 依衛星圖：北區市場是一座深灰色多連坡頂的市場大棚（約 46×26 m），西側緊鄰南北向市場街，四周擠滿老街屋
+  const s = sub(g, 10, 0, 12, -.1);
+  for (const x of [-21, -7, 7, 21]) for (const z of [-11, 0, 11]) B(s, '#9aa3ab', .7, 6.5, .7, x, 0, z);
+  B(s, '#d8d4cc', 46, .2, 26);
+  for (let i = 0; i < 4; i++) G(s, i % 2 ? '#5d636b' : '#4f555d', 7, 2.6, 47, 0, 6.5, -9.75 + i * 6.5, PI / 2);
   const fr = ['#ff7a59', '#ffd23f', '#7cc66a', '#e8473b', '#ffa94d'];
-  for (let i = 0; i < 6; i++) for (const z of [-5, 5]) { B(g, '#fff7ea', 3.6, 1, 2.2, -12 + i * 4.8, 0, z); for (let k = 0; k < 3; k++) B(g, fr[(i + k) % 5], .9, .7, .9, -13.2 + i * 4.8 + k * 1.2, 1, z); }
-  C(g, '#ffffff', 2.2, .3, 0, 11.5, 0, 16); S(g, '#f3e2bc', 1.8, 0, 12.2, 0, .55); S(g, '#cc4a2e', 1.2, 0, 13, 0, .3);
-  sign(g, '北區市場', 9, 2, 0, 5.6, 12.1, '#ffffff', '#2d5c8a');
+  for (let i = 0; i < 8; i++) for (const z of [-6, 6]) { B(s, '#fff7ea', 3.6, 1, 2.2, -18 + i * 5.2, 0, z); for (let k = 0; k < 3; k++) B(s, fr[(i + k) % 5], .9, .7, .9, -19.2 + i * 5.2 + k * 1.2, 1, z); }
+  sign(s, '北區市場', 9, 2, -23.2, 5, 0, '#ffffff', '#2d5c8a', -PI / 2);
+  // 西側市場街攤位遮陽棚
+  const aw = ['#e8473b', '#ffd23f', '#3fa7e8', '#5ccf6a'];
+  for (let i = 0; i < 8; i++) { const a = add(s, BOXC, aw[i % 4], -28, 3, -24 + i * 7, 3, .2, 6); a.rotation.z = .25; }
   const pc = ['#ff7a59', '#4aa8e8', '#ffcf4a', '#3fae6a'];
-  for (let i = 0; i < 8; i++) person(g, -12 + i * 3.3, (i % 2 ? 1 : -1) * 1.2, pc[i % 4]);
+  for (let i = 0; i < 10; i++) person(s, -18 + i * 3.6, (i % 2 ? 1 : -1) * 1.5, pc[i % 4]);
+  for (let i = 0; i < 6; i++) person(s, -31, -20 + i * 7, pc[(i + 1) % 4]);
+  C(s, '#ffffff', 2.2, .3, 0, 9.6, 0, 16); S(s, '#f3e2bc', 1.8, 0, 10.3, 0, .55); S(s, '#cc4a2e', 1.2, 0, 11.1, 0, .3);
 }
 function sugar(g) {
-  B(g, '#a9553d', 26, 9, 14, -12, 0, -8); G(g, '#7a7f88', 15.4, 4, 27, -12, 9, -8, PI / 2);
-  for (let i = -22; i <= -2; i += 5) B(g, '#5d7186', 2, 2.6, .2, i, 3, -.9);
-  C(g, '#9c4a36', 2, 30, 6, 0, -12, 14); C(g, '#f1ebe0', 2.15, .8, 6, 24, -12, 14);
-  B(g, '#ffffff', 9, 3.6, 6, 6, 0, 8); const aw = add(g, BOXC, '#4aa8e8', 6, 3.8, 11.4, 9.6, .25, 2.4); aw.rotation.x = .3;
-  B(g, '#e8c48a', .6, 3, .6, 6, 3.6, 13); add(g, BOXC, '#ff9fb2', 6, 8.4, 13, 2.6, 3.8, 1);
-  B(g, '#7a4a33', 2.7, 1.2, 1.1, 6, 9.3, 13);
-  add(g, CYL(20), SHARED.water, 18, .1, 2, 5, .3, 4);
-  sign(g, '糖廠冰店', 6, 1.4, 6, 2.6, 11.05, '#ffffff', '#2d6fa8');
+  // 依衛星圖：樹蔭下一組小型日式平房（約順時針轉 10°）——西北灰瓦屋、淺綠鐵皮屋、中央灰屋、紅褐屋頂冰店、南側淺綠屋，西側白色陽傘座位區
+  const s = sub(g, 0, 0, 0, -.17);
+  const hut = (x, z, w, d, wall, roof, h = 3.6) => { B(s, wall, w, h, d, x, 0, z); G(s, roof, d + 1.2, 2.4, w + 1.2, x, h, z, PI / 2); };
+  hut(-20, -14, 14, 8, '#efe6d4', '#5f646d');
+  hut(-22, -6, 15, 8, '#f3ecdc', '#a9cfa2');
+  hut(-9, -3, 11, 8, '#efe6d4', '#7d838b'); hut(3, -3, 11, 8, '#f6f0e2', '#c9c6bd');
+  hut(-2, 6.5, 15, 10, '#ffffff', '#8b5546', 4);
+  hut(-5, 15, 12, 8, '#f3ecdc', '#b9d6b0');
+  const aw = add(s, BOXC, '#4aa8e8', -2, 3.8, 12.2, 13, .25, 2.4); aw.rotation.x = .3;
+  sign(s, '糖廠冰店', 6, 1.4, -2, 2.6, 11.6, '#ffffff', '#2d6fa8');
+  B(s, '#e8c48a', .6, 3, .6, 6, 3.6, 13); add(s, BOXC, '#ff9fb2', 6, 8.4, 13, 2.6, 3.8, 1); B(s, '#7a4a33', 2.7, 1.2, 1.1, 6, 9.3, 13);
+  for (const [x, z] of [[-36, 1], [-31, 6], [-36, 10], [-30, -1]]) { C(g, '#ffffff', .1, 2.4, x, 0, z, 6); K(g, '#ffffff', 1.8, .9, x, 2.2, z, 8); C(g, '#c99a6a', .7, .8, x, 0, z, 10); }
+  for (const [x, z, sc] of [[-12, -24, 1.6], [6, -22, 1.8], [-34, -16, 1.4], [-18, 16, 1.6], [20, 8, 1.4], [16, 22, 1.3]]) tree(g, x, z, sc, 0);
 }
 function craft(g) {
   // 依衛星圖：兩棟平行的日式木造宿舍，紅瓦四坡頂，長軸東偏南約 11°，中間隔一條小巷與庭院
@@ -720,7 +754,14 @@ const BUILDERS = {
   temple: (g, lm) => temple(g, false),
   zongsheng,
   hall: (g, lm) => hall(g, false),
-  park: (g, lm) => park(g, lm.id === 'pingtungpark'),
+  park: (g, lm) => {
+    park(g, lm.id === 'pingtungpark');
+    if (lm.id === 'millennium') { // 衛星圖上草坪散置的白色公共藝術雕塑
+      for (const [x, z, r] of [[-30, -26, 1.2], [-22, -30, 1], [-34, -16, .9], [-16, 26, 1.1], [-26, 30, .9], [-36, 22, 1], [-8, 34, .8]]) {
+        S(g, '#ffffff', r * 1.3, x, r * 1.6, z, 1.1); S(g, '#ffffff', r * .8, x, r * 3.3, z); C(g, '#f2f2f2', r * .35, r * 1.4, x - r * .6, 0, z, 6); C(g, '#f2f2f2', r * .35, r * 1.4, x + r * .6, 0, z, 6);
+      }
+    }
+  },
 };
 export function buildLandmark(lm) {
   const g = new THREE.Group();
