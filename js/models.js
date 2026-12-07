@@ -254,11 +254,123 @@ function hall(g, western) {
     B(g, '#5b3a2a', 2.6, 3, .2, 0, .6, 12.05);
   }
 }
+// 海豐三山國王廟：依 Google Earth 空拍，廟門朝北（略偏西）面向廣場；灰色拜亭、金黃屋頂三進殿宇、兩側紅瓦護龍，廣場上兩座八角亭
+function haifeng(g) {
+  const GD = '#d9ad5c', GD2 = '#e9c272', RW = '#d6453a', RT = '#c8553c';
+  B(g, '#cfc8bb', 46, .3, 62, -1, 0, -8); // 廟埕＋廟地
+  const t = sub(g, 0, 0, 0, PI + 8 * PI / 180); // 殿宇群：本地 +z 朝向廟門（北）
+  B(t, '#d9cfbf', 22, .9, 34, 0, 0, 1);
+  const hallH = (z, w, d, h, rh, top) => {
+    B(t, RW, w, h, d, 0, .9, z); for (let x = -w / 2 + 1.4; x <= w / 2 - 1.4; x += 2.8) C(t, '#b8322a', .38, h, x, .9, z + d / 2 + .5, 10);
+    B(t, '#f6d27a', w + 1, .5, d + 1.2, 0, .9 + h, z); G(t, GD, d + 2, rh, w + 2.4, 0, 1.4 + h, z, PI / 2); swallowRidge(t, GD2, w, 0, 1.4 + h + rh, z);
+    if (top) { B(t, RW, w * .5, 1.3, d * .5, 0, 1.4 + h + rh * .5, z); G(t, GD2, d * .7, rh * .8, w * .6, 0, 2.7 + h + rh * .5, z, PI / 2); swallowRidge(t, GD2, w * .5, 0, 2.7 + h + rh * 1.3, z); }
+  };
+  hallH(-11.5, 17, 10, 5, 2.4, false); // 後殿
+  hallH(0, 16, 10, 6, 2.8, true); // 正殿
+  hallH(10, 17, 7, 5, 2.4, true); // 三川殿
+  // 拜亭（灰色鐵皮頂）
+  for (const x of [-8, -2.7, 2.7, 8]) for (const z of [13.5, 19]) C(t, '#c0392b', .45, 5.2, x, .9, z, 10);
+  B(t, '#a9aeb2', 18, .4, 9, 0, 6.1, 16.3); G(t, '#9aa0a5', 9.4, 1.4, 18.4, 0, 6.5, 16.3, PI / 2);
+  for (const x of [-5, 0, 5]) lantern(t, x, 5.4, 20.4, .55);
+  C(t, '#b88a3a', 1.2, 1.4, 0, .9, 22, 10); K(t, '#9a7230', 1, 1.2, 0, 2.3, 22, 8);
+  // 兩側紅瓦護龍
+  for (const k of [-1, 1]) { B(t, RT, 7, 3.8, 28, k * 13.5, .5, 1); G(t, '#b84a35', 8.4, 2, 28.6, k * 13.5, 4.3, 1); }
+  sign(t, '三山國王廟', 5, 1.2, 0, 7.2, 15.2, '#c0392b', '#ffe9a8');
+  // 廟埕上的兩座八角亭（鐘鼓樓）
+  for (const [x, z] of [[-17.4, -29], [5, -33.4]]) {
+    B(g, '#d9cfbf', 6, .6, 6, x, 0, z);
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4; C(g, '#c0392b', .25, 3.8, x + Math.cos(a) * 2.2, .6, z + Math.sin(a) * 2.2, 8); }
+    K(g, '#d6453a', 3.6, 2.4, x, 4.4, z, 8, PI / 8); K(g, '#f6b13c', .5, 1.2, x, 6.6, z, 8);
+  }
+  for (const [x, z] of [[-20, -37], [14, -28]]) tree(g, x, z, 1.3, 0);
+}
+// 慈鳳宮：依 Google Earth 空拍，約 45（深）×33（寬）m 三進廟宇，廟門朝東面向路口；金黃色多重燕尾屋頂、前有紅色拜亭，東北角圓形廣場
+function cifeng(g) {
+  const GD = '#d8a85a', GD2 = '#e8be6c', RW = '#d6453a';
+  B(g, '#d9cfbf', 35, 1, 48);
+  const hallR = (z, w, d, h, roofs) => {
+    B(g, RW, w, h, d, 0, 1, z);
+    for (let x = -w / 2 + 1.5; x <= w / 2 - 1.5; x += 3) C(g, '#b8322a', .42, h, x, 1, z + d / 2 + .6, 10);
+    let y = 1 + h;
+    roofs.forEach(([rw, rd, rh], i) => {
+      B(g, '#f6d27a', rw * .9, .5, rd * .9, 0, y, z);
+      G(g, i ? GD2 : GD, rd, rh, rw, 0, y + .5, z, PI / 2); swallowRidge(g, GD2, rw * .85, 0, y + .5 + rh, z);
+      y += rh * .55 + 1.4;
+      if (i < roofs.length - 1) B(g, RW, rw * .55, 1.4, rd * .5, 0, y - 1.4, z);
+    });
+  };
+  hallR(-17, 28, 9, 5, [[30, 11, 2.6], [16, 7, 2.2]]); // 後殿
+  hallR(-3, 24, 12, 6, [[27, 14, 3], [18, 10, 2.6], [10, 6, 2]]); // 正殿（三重簷）
+  hallR(11, 30, 8, 5, [[32, 10, 2.6], [14, 6, 2.2]]); // 三川殿
+  for (const k of [-1, 1]) { B(g, RW, 4, 4, 30, k * 15, 1, -3); G(g, GD, 5, 1.8, 31, k * 15, 5, -3); } // 兩側廊
+  // 前方紅色拜亭
+  for (const x of [-14, -7, 0, 7, 14]) for (const z of [17.5, 22]) C(g, '#c0392b', .5, 5.5, x, 1, z, 10);
+  B(g, '#e7838a', 33, .6, 6.6, 0, 6.5, 19.8); G(g, '#e26d6d', 6.8, 1.6, 33.4, 0, 7.1, 19.8, PI / 2);
+  for (const x of [-9, -3, 3, 9]) lantern(g, x, 5.8, 22.6, .6);
+  C(g, '#b88a3a', 1.4, 1.6, 0, 1, 25, 10); K(g, '#9a7230', 1.2, 1.4, 0, 2.6, 25, 8); // 天公爐
+  // 東北角圓形廣場與立柱
+  add(g, CYL(28), '#e3c98f', 23, 0, 25, 5.5, 1.1, 5.5);
+  C(g, '#efe6d4', .6, 9, 23, 1, 25, 12); S(g, '#f6d27a', 1, 23, 10.4, 25);
+  sign(g, '慈鳳宮', 5, 1.3, 0, 8.6, 15.2, '#c0392b', '#ffe9a8');
+}
+// 宗聖公祠：依 Google Earth 空拍，約 36×29 m 回字形紅瓦合院，坐北朝南，前有方格花園；正面為洋式拱廊立面
+function zongsheng(g) {
+  const RF = '#c4643f', WL = '#c4583f', RG = '#a84a35';
+  B(g, '#d8cfc0', 38, .5, 31);
+  // 後排與兩側護龍
+  B(g, WL, 36, 4, 6, 0, .5, -11.5); G(g, RF, 7.4, 2.2, 37.4, 0, 4.5, -11.5, PI / 2);
+  for (const k of [-1, 1]) { B(g, WL, 6, 3.8, 18, k * 15, .5, 0); G(g, RF, 7.2, 2, 18.6, k * 15, 4.3, 0); }
+  // 中央正廳（燕尾脊）與兩側小天井
+  B(g, '#d9cfbf', 20, .5, 14, 0, .5, -1);
+  B(g, WL, 16, 5, 11, 0, 1, -1.5); G(g, RF, 12.4, 2.8, 17.6, 0, 6, -1.5, PI / 2); swallowRidge(g, RG, 15, 0, 8.8, -1.5);
+  for (const x of [-1.8, 1.8]) lantern(g, x, 4.6, 4.3, .5);
+  for (const k of [-1, 1]) add(g, CYL(16), '#9aa0a6', k * 7.5, 5.5, -6, 1.6, 1.6, 1.6); // 屋頂上的圓形水塔
+  // 前排＋洋式拱廊立面
+  B(g, WL, 36, 4, 5, 0, .5, 11.5); G(g, RF, 6.4, 2, 37.4, 0, 4.5, 11.5, PI / 2);
+  B(g, '#f4efe6', 18, 7, 1.6, 0, .5, 14.6);
+  for (const x of [-5, 0, 5]) { B(g, '#6b5446', 2.6, 3.6, 1.8, x, .5, 14.6); add(g, ARCH, '#6b5446', x, 4.1, 14.6, 1.3, 1.3, 1.8); }
+  B(g, '#f4efe6', 19, 1, 2, 0, 7.5, 14.6); G(g, '#f4efe6', 2, 2.4, 8, 0, 8.5, 14.6, PI / 2);
+  sign(g, '宗聖公祠', 4, 1, 0, 7.6, 15.5, '#f4efe6', '#7a4a30');
+  // 前方方格花園
+  B(g, '#cfc6b0', 32, .2, 21, 0, 0, 27);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) B(g, '#8fbf66', 6.4, .35, 5.4, -10.5 + i * 7, 0, 20.5 + j * 6.4);
+  B(g, '#bdb4a0', 2, .3, 21, 0, 0, 27);
+  for (const [x, z, sc] of [[-14, 22, 1.4], [-14, 32, 1.3], [14, 24, 1.4], [14, 33, 1.2]]) tree(g, x, z, sc, 0);
+  person(g, -2, 19, '#c2452d'); person(g, 3, 24, '#2d5c8a');
+}
+// 屏東書院（孔廟）：依 Google Earth 空拍，約 33×51 m 紅瓦院落，坐北朝南（偏西約 11°）
 function academy(g) {
-  hall(g, false);
-  const pond = add(g, new THREE.CylinderGeometry(7, 7, .3, 24, 1, false, 0, PI), SHARED.water, 0, .2, 15.5, 1, 1, 1);
+  const RF = '#c96a46', WL = '#b5523a', RG = '#a5452f';
+  B(g, '#d8cfc0', 35, .5, 54, 0, 0, 1);
+  // 兩側通長廂房
+  for (const k of [-1, 1]) {
+    B(g, WL, 5, 3.6, 44, k * 14.2, .5, -1); G(g, RF, 6.4, 2, 45, k * 14.2, 4.1, -1);
+    for (let z = -20; z <= 18; z += 4) B(g, '#5b3a2a', .2, 1.8, 1.4, k * 11.65, 1.2, z);
+  }
+  // 後殿（橫向長屋，中段升高）
+  B(g, WL, 24, 4, 8, 0, .5, -20); G(g, RF, 9.4, 2.2, 25, 0, 4.5, -20, PI / 2);
+  B(g, WL, 11, 5.6, 7, 0, .5, -19); G(g, RF, 8.4, 2.6, 12, 0, 6.1, -19, PI / 2); swallowRidge(g, RG, 11, 0, 8.7, -19);
+  // 大成殿（中央、重簷燕尾）
+  B(g, '#d9cfbf', 14, .8, 12, 0, .5, -6);
+  B(g, WL, 11, 5, 9, 0, 1.3, -6);
+  for (const x of [-4.5, -1.5, 1.5, 4.5]) C(g, '#b8322a', .35, 5, x, 1.3, -1.2, 10);
+  G(g, RF, 11.6, 2.4, 13.6, 0, 6.3, -6, PI / 2); B(g, WL, 8, 1.4, 6, 0, 8, -6); G(g, RF, 7.4, 2.4, 10, 0, 9.4, -6, PI / 2);
+  swallowRidge(g, RG, 9, 0, 11.8, -6);
+  for (const x of [-3, 3]) lantern(g, x, 5.6, -1, .5);
+  // 中庭兩側小廊
+  for (const k of [-1, 1]) { B(g, WL, 3, 3, 10, k * 8, .5, 2); G(g, RF, 3.8, 1.4, 10.6, k * 8, 3.5, 2); }
+  // 儀門
+  B(g, WL, 14, 4.2, 5, 0, .5, 7); G(g, RF, 6.4, 2.2, 15.6, 0, 4.7, 7, PI / 2); swallowRidge(g, RG, 13, 0, 6.9, 7);
+  B(g, '#5b3a2a', 2.6, 3, .2, 0, .5, 9.55); for (const x of [-4, 4]) B(g, '#5b3a2a', 1.8, 2.6, .2, x, .5, 9.55);
+  sign(g, '屏東書院', 3.4, .9, 0, 3.9, 9.7, '#2d2a26', '#f3d27a');
+  // 前埕（灰色鋪面）與泮池、櫺星門
+  B(g, '#bdb8ae', 12, .1, 9, 0, .5, 15);
+  B(g, '#d9a07e', 24, .08, 8, 0, .5, 23.5);
+  const pond = add(g, new THREE.CylinderGeometry(6, 6, .3, 24, 1, false, 0, PI), SHARED.water, 0, .6, 21, 1, 1, 1);
   pond.rotation.y = -PI / 2;
-  C(g, '#c0392b', .5, 6, -6, 0, 23, 8); C(g, '#c0392b', .5, 6, 6, 0, 23, 8); B(g, '#f6d27a', 13, .8, 1.2, 0, 5.6, 23); G(g, '#f29d38', 2.6, 1.6, 14, 0, 6.4, 23, PI / 2);
+  C(g, '#c0392b', .5, 6, -6, 0, 27, 8); C(g, '#c0392b', .5, 6, 6, 0, 27, 8);
+  B(g, '#f6d27a', 13, .8, 1.2, 0, 5.6, 27); G(g, '#f29d38', 2.6, 1.6, 14, 0, 6.4, 27, PI / 2);
+  for (const [x, z] of [[-10, 16], [10, 16], [-12, 25], [12, 25]]) tree(g, x, z, 1, 0);
 }
 function gate(g) {
   B(g, '#a8957a', 14, 7, 9);
@@ -547,14 +659,16 @@ function school(g) {
 const BUILDERS = {
   sugaroffice, sugarmuseum, university, school,
   victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
-  temple: (g, lm) => temple(g, lm.id === 'cifeng'),
-  hall: (g, lm) => hall(g, lm.id === 'zongsheng'),
+  cifeng, haifeng,
+  temple: (g, lm) => temple(g, false),
+  zongsheng,
+  hall: (g, lm) => hall(g, false),
   park: (g, lm) => park(g, lm.id === 'pingtungpark'),
 };
 export function buildLandmark(lm) {
   const g = new THREE.Group();
   BUILDERS[lm.model](g, lm);
-  if (lm.id === 'haifeng') g.scale.setScalar(.85);
+  if (lm.id === 'xiao') g.scale.set(.65, 1, 1); // 空拍：寬約 16 m、深約 26 m
   return g;
 }
 

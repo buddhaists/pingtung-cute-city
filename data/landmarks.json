@@ -55,14 +55,15 @@
 "id": "academy",
 "cat": "heritage",
 "model": "academy",
-"clear": 24,
+"clear": 34,
 "name": "屏東書院（孔廟）",
 "en": "Pingtung Confucian Academy",
 "emoji": "📜",
-"lat": 22.679,
-"lon": 120.49292,
+"lat": 22.679015,
+"lon": 120.492841,
 "desc": "清嘉慶年間創建的書院古蹟，紅牆燕尾、泮池與大成殿，在地人也叫它「孔廟」。",
-"descEn": "A Qing-dynasty academy and heritage site, locally known as the Confucius Temple."
+"descEn": "A Qing-dynasty academy and heritage site, locally known as the Confucius Temple.",
+"rotY": -11
 },
 {
 "id": "citygate",
@@ -80,28 +81,30 @@
 {
 "id": "cifeng",
 "cat": "heritage",
-"model": "temple",
-"clear": 22,
+"model": "cifeng",
+"clear": 34,
 "name": "慈鳳宮",
 "en": "Cifeng Temple",
 "emoji": "🏮",
-"lat": 22.67093,
-"lon": 120.48613,
+"lat": 22.670934,
+"lon": 120.486091,
 "desc": "屏東市區香火鼎盛的媽祖廟，就在火車站附近，紅燈籠和廟前街道一年到頭都熱鬧。",
-"descEn": "Pingtung's beloved Mazu temple near the station, always busy and full of lanterns."
+"descEn": "Pingtung's beloved Mazu temple near the station, always busy and full of lanterns.",
+"rotY": 90
 },
 {
 "id": "zongsheng",
 "cat": "heritage",
-"model": "hall",
-"clear": 18,
+"model": "zongsheng",
+"clear": 30,
 "name": "宗聖公祠",
 "en": "Zongsheng Ancestral Hall",
 "emoji": "🏛️",
-"lat": 22.66732,
+"lat": 22.66733,
 "lon": 120.49147,
 "desc": "日治時期興建的曾氏家廟，中式格局配上西洋式立面，是很少見的混搭古蹟。",
-"descEn": "A Zeng family shrine from the Japanese era mixing Chinese layout with a Western facade."
+"descEn": "A Zeng family shrine from the Japanese era mixing Chinese layout with a Western facade.",
+"rotY": 0
 },
 {
 "id": "xiao",
@@ -111,23 +114,25 @@
 "name": "崇蘭蕭氏家廟",
 "en": "Xiao Family Shrine",
 "emoji": "🧧",
-"lat": 22.68614,
+"lat": 22.686156,
 "lon": 120.4819,
 "desc": "崇蘭地區的蕭氏宗祠古蹟，多進院落與精緻彩繪、木雕，旁邊就是阿緱地方文化館。",
-"descEn": "A historic Xiao clan shrine with courtyards, carvings and paintings."
+"descEn": "A historic Xiao clan shrine with courtyards, carvings and paintings.",
+"rotY": 90
 },
 {
 "id": "haifeng",
 "cat": "heritage",
-"model": "temple",
-"clear": 18,
+"model": "haifeng",
+"clear": 36,
 "name": "海豐三山國王廟",
 "en": "Haifeng Three Mountain Kings Temple",
 "emoji": "⛩️",
-"lat": 22.69986,
-"lon": 120.51003,
+"lat": 22.69973,
+"lon": 120.510041,
 "desc": "海豐社區的三山國王廟，是屏東早期移民的信仰中心之一，四周還保有老聚落的味道。",
-"descEn": "A Three Mountain Kings temple at the heart of the old Haifeng community."
+"descEn": "A Three Mountain Kings temple at the heart of the old Haifeng community.",
+"rotY": 0
 },
 {
 "id": "countypark",
