@@ -458,6 +458,32 @@ function sugaroffice(g) {
   person(g, -38, -36, '#3f8f6b'); person(g, -40, -8, '#e9a23b'); person(g, 40, 18, '#2d5c8a'); person(g, 50, -10, '#c2452d');
 }
 
+// ---------------- 屏東糖廠文物館（依 Google Earth 正射空拍量測，北朝上 0.134 m/px）----------------
+function sugarmuseum(g) {
+  { const [p] = seg(g, -16, -4, 24, 4); B(p, '#cfc6ae', 44, .12, 30); } // 園區地面
+  // 文物館主屋：深灰瓦兩坡屋頂的日式木造平房（南北向）
+  const [m] = officeHall(g, 1.3, -6, -1.2, 6.1, 6.2, { h: 4, roof: '#4f545b', wall: '#efe4cc', step: 3 });
+  B(m, '#8a5a3a', .2, 3, 2.2, 6.22, .7, 0); // 南側木門
+  for (const k of [-1, 1]) B(m, '#8a5a3a', .3, 4, .3, 8.4, .7, k * 2.6); // 入口簷柱
+  G(m, '#4f545b', 6.6, 1.4, 3.4, 7.4, 4.7, 0, PI / 2);
+  // 東側白色平頂附屋（北半部深灰瓦）
+  { const [s2] = seg(g, 6.8, 0, 6.8, 10.1); B(s2, '#9c958a', 10.8, .5, 9); B(s2, '#f4f1ea', 10, 3.4, 8.3, 0, .5, 0); B(s2, '#e2ded4', 10.4, .3, 8.7, 0, 3.9, 0);
+    for (let x = -3; x <= 3; x += 3) add(s2, BOX, SHARED.glass, x, 2, 4.2, 1.4, 1.5, .1); }
+  officeHall(g, 3.3, 2.3, 11.4, 2.3, 4.2, { h: 3.6, roof: '#50565e', step: 2.7, rh: 1.8 });
+  // 東側淺綠色鐵皮屋頂展示棚
+  officeHall(g, 17.2, -1, 15.4, 11.4, 9, { h: 4.6, roof: '#a9c7b0', wall: '#f1ede2', step: 3.2 });
+  // 西側深灰瓦大屋（含東側小附屋）
+  officeHall(g, -10.1, -11.2, -13.1, 2.6, 9, { h: 4.4, roof: '#5a5e63', step: 3.4 });
+  { const [s3] = seg(g, -5.8, -3.3, -5.8, 1); B(s3, '#e9e4d8', 4.3, 3, 3.6); B(s3, '#cfd3cd', 4.8, .3, 4.2, 0, 3, 0); }
+  // 前庭：甘蔗叢、糖袋、招牌
+  for (let i = 0; i < 6; i++) { const x = -3 + i * .8; C(g, '#7aa33a', .12, 3.2 + (i % 3) * .4, x, 0, 9.5, 6); S(g, '#8cc94f', .5, x, 3.4 + (i % 3) * .4, 9.5); }
+  for (const [x, z] of [[2.5, 9.6], [3.6, 9.4], [3, 10.4]]) S(g, '#f2ead6', .6, x, .5, z, .8);
+  sign(g, '屏東糖廠文物館', 7, 1.4, -1, 2.2, 13.2, '#fff6df', '#5b3a24');
+  for (const k of [-1, 1]) B(g, '#6b4a32', .35, 2.2, .35, -1 + k * 3, 0, 13.2);
+  for (const [x, z, sc] of [[-20, 8, 1.3], [22, 12, 1.1], [-18, -14, 1.2], [10, -12, 1.4]]) tree(g, x, z, sc, 0);
+  person(g, 1, 11, '#e9a23b'); person(g, -6, 9, '#2d5c8a');
+}
+
 // ---------------- 校園：國立屏東大學 ----------------
 function track(g, x, z, rx, rz, ry = 0) {
   const t = sub(g, x, 0, z, ry);
@@ -519,7 +545,7 @@ function school(g) {
 }
 
 const BUILDERS = {
-  sugaroffice, university, school,
+  sugaroffice, sugarmuseum, university, school,
   victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
   temple: (g, lm) => temple(g, lm.id === 'cifeng'),
   hall: (g, lm) => hall(g, lm.id === 'zongsheng'),

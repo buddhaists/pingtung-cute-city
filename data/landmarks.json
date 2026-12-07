@@ -275,6 +275,21 @@
 "descEn": "Office halls of the Japanese-era Ahou Sugar Works, built 1938–1940: five grey-tiled long halls. Hall 1 is reinforced brick and the most refined; Hall 5 is the only two-storey one, with attic clerestory windows. Once research labs, later the Pingtung Sugar Factory offices."
 },
 {
+"id": "sugarmuseum",
+"cat": "heritage",
+"model": "sugarmuseum",
+"clear": 22,
+"clearBld": true,
+"rotY": 0,
+"name": "屏東糖廠文物館",
+"en": "Pingtung Sugar Factory Heritage Museum",
+"emoji": "🏛️",
+"lat": 22.661303,
+"lon": 120.492415,
+"desc": "位在屏東糖廠歷史公園旁、灰瓦日式平房裡的文物館，展示阿緱製糖所以來的製糖器具、老照片與糖業鐵道的故事，旁邊就是辦公廳舍群。",
+"descEn": "A small museum in a grey-tiled Japanese-style house beside the Pingtung Sugar Factory history park, showing sugar-making tools, old photos and sugar-railway stories since the Ahou Sugar Works era."
+},
+{
 "id": "ptu",
 "cat": "campus",
 "model": "university",
