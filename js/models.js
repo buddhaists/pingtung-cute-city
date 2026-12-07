@@ -356,6 +356,83 @@ function craft(g) {
   for (let i = 0; i <= 12; i++) B(g, ['#ff7a59', '#ffd23f', '#4aa8e8', '#3fae6a'][i % 4], .9, 1, .05, -24 + i * 4, 3.6 - Math.sin(i / 12 * PI) * .7, 6);
 }
 
+// ---------------- 阿緱糖廠辦公廳舍（依衛星空拍量測配置）----------------
+// 區內座標：x 沿建築群長軸（實際方位約東偏南 17°），z 朝南；單位公尺
+const hipCache = {};
+function HIP(r) { // 寄棟屋頂：底 1×1、高 1，屋脊兩端各內縮 r
+  const k = Math.round(r * 100) / 100;
+  if (hipCache[k]) return hipCache[k];
+  const a = -.5, b = .5, q = .5 - k;
+  const v = [a, 0, a, b, 0, a, b, 0, b, a, 0, b, -q, 1, 0, q, 1, 0];
+  const idx = [0, 4, 5, 0, 5, 1, 3, 2, 5, 3, 5, 4, 0, 3, 4, 1, 5, 2, 0, 1, 2, 0, 2, 3];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx);
+  const flat = geo.toNonIndexed(); flat.computeVertexNormals();
+  return (hipCache[k] = flat);
+}
+function hipRoof(g, c, L, h, W, x, y, z) {
+  return add(g, HIP((W / 2) / L), c, x, y, z, L, h, W);
+}
+function officeHall(g, cu, cv, L, W, ang, o = {}) {
+  const { h = 4.2, roof = '#4f565f', wall = '#f1e8d4', hip = true, step = 3.4 } = o;
+  const s = sub(g, cu, 0, cv, -ang * PI / 180);
+  B(s, '#9c958a', L + .8, .7, W + .8);
+  B(s, wall, L, h, W, 0, .7, 0);
+  B(s, '#8a6a4c', L + .06, .5, W + .06, 0, .7, 0); // 腰板
+  for (let x = -L / 2 + step / 2 + .6; x < L / 2 - 1; x += step) for (const k of [-1, 1]) {
+    B(s, '#6b4a32', 1.9, 2.3, .18, x, 1.8, k * (W / 2 + .02));
+    add(s, BOX, SHARED.glass, x, 2.0, k * (W / 2 + .1), 1.5, 1.9, .1);
+    B(s, '#6b4a32', .12, 1.9, .14, x, 2.0, k * (W / 2 + .13));
+  }
+  B(s, '#e2d8c2', L + 1.2, .35, W + 1.2, 0, .7 + h, 0); // 簷口
+  if (hip) hipRoof(s, roof, L + 2, 3.2, W + 2, 0, 1.05 + h, 0);
+  else G(s, roof, W + 2, 3, L + 2, 0, 1.05 + h, 0, PI / 2);
+  return s;
+}
+function walkway(g, cu, cv, L, W, ang, c = '#cdd6cf') {
+  const s = sub(g, cu, 0, cv, -ang * PI / 180);
+  B(s, '#b9b3a6', L, .25, W);
+  B(s, c, L + .4, .35, W + .8, 0, 3.3, 0);
+  for (let x = -L / 2 + .3; x <= L / 2; x += 3) for (const k of [-1, 1]) B(s, '#7b5a3e', .3, 3.3, .3, x, 0, k * (W / 2 - .1));
+  return s;
+}
+function sugaroffice(g) {
+  B(g, '#c7b48d', 170, .12, 104, -2, 0, 8); // 廠區地面
+  // 庭院草地
+  for (const [x, z, w, d] of [[-62, 4, 22, 13], [-31, 4, 21, 12], [-50, 39, 26, 9], [32, 4, 26, 11], [63, 5, 24, 11], [-14, 38, 12, 14]])
+    B(g, '#a9c77c', w, .25, d, x, 0, z);
+  flowers(g, -71, 0, 18, 8, 18); flowers(g, 22, 0, 20, 8, 18);
+  // 1 號棟（西側長屋，1938 上棟，形式最講究）
+  const h1 = officeHall(g, -48.9, -8.8, 61.7, 9, 1.2, { h: 4.6 });
+  B(h1, '#f6efdf', 5, 4.6, 3.2, -4, .7, -6); hipRoof(h1, '#4f565f', 6.6, 2.2, 4.4, -4, 5.6, -6.2); // 北側玄關
+  B(h1, '#6b4a32', 1.8, 2.8, .2, -4, .7, -7.65);
+  // 2 號棟（東側長屋，與 1 號棟水平並排）
+  officeHall(g, 43.5, -9.3, 64.4, 8.5, -1.5);
+  walkway(g, 16.2, 7.3, 15.6, 3, 86.3); walkway(g, 47.7, 8.1, 16.3, 3, 86.2);
+  walkway(g, 52.7, 17, 47.8, 3.4, -2);
+  // 3、4 號棟（相連長屋，東半先建、西半後接，屋瓦色不同）＋南側廊
+  officeHall(g, -30.5, 15.8, 27.6, 8.5, -2.4, { roof: '#565b60' });
+  officeHall(g, -58, 17, 27, 8.5, -2.4, { roof: '#3f464e', wall: '#ece2cc' });
+  walkway(g, -42.2, 25.9, 53.5, 4.1, -5.1, '#e6e8e2');
+  walkway(g, -42.7, 5.1, 14.1, 3.4, 85.4); walkway(g, -44.1, 33.3, 14.8, 3.4, 84.8, '#e6e8e2');
+  // 5 號棟（唯一的二層樓、方向不同；閣樓高窗、東牆旋梯）
+  const f = officeHall(g, -9.5, -26.6, 22.1, 9.6, 77.6, { h: 7.4, hip: false, step: 3.6 });
+  for (let x = -8; x <= 8; x += 4) for (const k of [-1, 1]) {
+    B(f, '#4f565f', 2.4, .2, 1, x, 4.3, k * 5.3); add(f, BOX, SHARED.glass, x, 5.1, k * 4.85, 1.2, .8, .1);
+  }
+  B(f, '#eceff0', 18, .3, 3, 0, 3.4, 6.6); // 東側白色雨庇
+  for (let i = 0; i < 12; i++) { const a = i * .55; B(f, '#7b5a3e', 1.6, .2, .6, 9 + Math.cos(a) * 1.2, .7 + i * .55, 7 + Math.sin(a) * 1.2, -a); }
+  C(f, '#7b5a3e', .15, 7.4, 9, .7, 7);
+  // 後期增建的兩棟（淺色鐵皮屋頂）
+  officeHall(g, -29.7, 48, 32.8, 8.3, -2.4, { h: 3.6, roof: '#a7b6ad', wall: '#e9e4d8', hip: false });
+  officeHall(g, -.8, 36.6, 23.3, 9, 2, { h: 3.6, roof: '#a7b6ad', wall: '#e9e4d8', hip: false });
+  // 老樹、招牌、人
+  for (const [x, z, sc] of [[2, -20, 1.6], [-20, -24, 1.3], [8, 10, 1.4], [-6, 2, 1.2], [76, -22, 1.3], [-80, -20, 1.2], [20, -28, 1.2], [70, 28, 1.3]]) tree(g, x, z, sc, 0);
+  sign(g, '阿緱糖廠辦公廳舍', 9, 1.6, 14, 2.4, -32, '#fff6df', '#5b3a24');
+  B(g, '#6b4a32', .4, 2.4, .4, 10, 0, -32); B(g, '#6b4a32', .4, 2.4, .4, 18, 0, -32);
+  person(g, 12, -28, '#3f8f6b'); person(g, -46, -16, '#e9a23b'); person(g, 40, 2, '#2d5c8a');
+}
+
 // ---------------- 校園：國立屏東大學 ----------------
 function track(g, x, z, rx, rz, ry = 0) {
   const t = sub(g, x, 0, z, ry);
@@ -417,7 +494,7 @@ function school(g) {
 }
 
 const BUILDERS = {
-  university, school,
+  sugaroffice, university, school,
   victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
   temple: (g, lm) => temple(g, lm.id === 'cifeng'),
   hall: (g, lm) => hall(g, lm.id === 'zongsheng'),

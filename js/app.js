@@ -487,7 +487,8 @@ for (const lm of LMS) {
   if (lm.model === 'station') rd = nearestDir(x, z, MAP.rails);
   else if (lm.model === 'river') rd = nearestDir(x, z, MAP.waterLines.filter(w => w[2].includes('萬年溪')).map(w => w[1]));
   else rd = nearestDir(x, z, roadLines);
-  if (rd) {
+  if (lm.rotY != null) g.rotation.y = lm.rotY * Math.PI / 180; // 依實際方位擺放
+  else if (rd) {
     if (lm.model === 'river') g.rotation.y = Math.PI / 2 - rd.a;
     else {
       let ry = -rd.a;

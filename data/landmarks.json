@@ -260,6 +260,21 @@
 "descEn": "The ice shop inside the Taiwan Sugar factory — a sweet Pingtung summer memory."
 },
 {
+"id": "sugaroffice",
+"cat": "heritage",
+"model": "sugaroffice",
+"clear": 75,
+"clearBld": true,
+"rotY": -17,
+"name": "阿緱糖廠辦公廳舍",
+"en": "Ahou Sugar Factory Office Buildings",
+"emoji": "🏢",
+"lat": 22.6609,
+"lon": 120.4935,
+"desc": "日治時期阿緱製糖所的辦公廳舍，1938～1940 年陸續建成，共 5 棟灰瓦長屋：1 號棟為加強磚造、形式最講究，5 號棟是唯一的二層樓，閣樓有高窗。早年多作研究室，後來成為屏東糖廠的辦公室。",
+"descEn": "Office halls of the Japanese-era Ahou Sugar Works, built 1938–1940: five grey-tiled long halls. Hall 1 is reinforced brick and the most refined; Hall 5 is the only two-storey one, with attic clerestory windows. Once research labs, later the Pingtung Sugar Factory offices."
+},
+{
 "id": "ptu",
 "cat": "campus",
 "model": "university",
