@@ -10,7 +10,8 @@
 "lat": 22.6783,
 "lon": 120.48456,
 "desc": "日治時期的將校宿舍群，是全臺規模最大的日式軍官宿舍聚落之一。黑瓦木屋、老樹與巷弄裡的咖啡選物店，是屏東人氣第一的景點。",
-"descEn": "The largest Japanese-era officers' quarters in Taiwan, now full of cafés and design shops — Pingtung's most visited spot."
+"descEn": "The largest Japanese-era officers' quarters in Taiwan, now full of cafés and design shops — Pingtung's most visited spot.",
+"rotY": 0
 },
 {
 "id": "zhirenting",
@@ -23,33 +24,38 @@
 "lat": 22.67256,
 "lon": 120.4946,
 "desc": "日式老屋改造的職人小店街區，手作、選物和咖啡香，適合慢慢散步。",
-"descEn": "Old Japanese-style houses turned into maker shops and cafés."
+"descEn": "Old Japanese-style houses turned into maker shops and cafés.",
+"rotY": 0
 },
 {
 "id": "tobacco",
 "cat": "creative",
 "model": "tobacco",
-"clear": 80,
+"clear": 100,
 "name": "屏菸1936文化基地",
 "en": "Pingtung Tobacco 1936 Cultural Base",
 "emoji": "🏭",
 "lat": 22.66135,
 "lon": 120.50495,
 "desc": "1936 年設立的屏東菸葉廠，2002 年關廠、2017 年全區登錄歷史建築，2022 年轉型為文化基地。有菸葉館、客家館、原民館，屏東縣立美術館也在這裡。週一休館。",
-"descEn": "A 1936 tobacco factory reborn as a cultural park with museums and the county art museum. Closed Mondays."
+"descEn": "A 1936 tobacco factory reborn as a cultural park with museums and the county art museum. Closed Mondays.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "artmuseum",
 "cat": "heritage",
 "model": "museum",
-"clear": 22,
+"clear": 34,
 "name": "屏東美術館",
 "en": "Pingtung Art Museum",
 "emoji": "🖼️",
 "lat": 22.67487,
 "lon": 120.48999,
 "desc": "由舊屏東市政府廳舍改建的美術館，白色廊柱的古典立面，是中正路上的地標。",
-"descEn": "The former Pingtung City Hall, now an art museum with a classical white facade."
+"descEn": "The former Pingtung City Hall, now an art museum with a classical white facade.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "academy",
@@ -177,14 +183,16 @@
 "id": "library",
 "cat": "city",
 "model": "library",
-"clear": 48,
+"clear": 60,
 "name": "屏東縣立圖書館總館",
 "en": "Pingtung County Library",
 "emoji": "📚",
 "lat": 22.67915,
 "lon": 120.49935,
 "desc": "整修後和千禧公園的大樹融在一起，被稱為「森林裡的圖書館」，大片玻璃窗外就是綠意。",
-"descEn": "The 'library in the forest' — glass walls looking out onto Millennium Park's trees."
+"descEn": "The 'library in the forest' — glass walls looking out onto Millennium Park's trees.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "wannian",
@@ -203,27 +211,31 @@
 "id": "theater",
 "cat": "city",
 "model": "theater",
-"clear": 48,
+"clear": 72,
 "name": "屏東演藝廳",
 "en": "Pingtung Performing Arts Center",
 "emoji": "🎭",
 "lat": 22.66382,
 "lon": 120.50583,
 "desc": "屏東的大型表演場館，就在屏菸 1936 文化基地旁邊，看完展覽可以接著看表演。",
-"descEn": "Pingtung's main performing arts venue, right next to Tobacco 1936."
+"descEn": "Pingtung's main performing arts venue, right next to Tobacco 1936.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "station",
 "cat": "city",
 "model": "station",
-"clear": 40,
+"clear": 85,
 "name": "屏東車站",
 "en": "Pingtung Station",
 "emoji": "🚉",
 "lat": 22.66889,
 "lon": 120.48613,
 "desc": "鐵路高架化後的屏東車站，是逛屏東市區的起點，搭車模式從這裡出發。",
-"descEn": "The elevated railway station — the starting point of the city bus tour."
+"descEn": "The elevated railway station — the starting point of the city bus tour.",
+"rotY": 0,
+"clearBld": true
 },
 {
 "id": "nightmarket",
