@@ -1,0 +1,406 @@
+// 屏東市 Q 版地標：全部用基本幾何（方塊、圓柱、角錐）組成，單位是公尺
+import * as THREE from 'three';
+
+const PI = Math.PI;
+export const BOX = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+const BOXC = new THREE.BoxGeometry(1, 1, 1);
+const SPH = new THREE.SphereGeometry(1, 14, 10);
+const ICO = new THREE.IcosahedronGeometry(1, 0);
+const cylCache = {};
+const CYL = n => cylCache[n] ||= new THREE.CylinderGeometry(1, 1, 1, n).translate(0, .5, 0);
+const coneCache = {};
+const CONE = n => coneCache[n] ||= new THREE.ConeGeometry(1, 1, n).translate(0, .5, 0);
+export const GABLE = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(-.5, 0); s.lineTo(.5, 0); s.lineTo(0, 1); s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5);
+})(); // 屋脊沿 z 軸
+// 半圓拱：軸沿 z，半圓在上方（半徑 1、長 1）
+export const ARCH = new THREE.CylinderGeometry(1, 1, 1, 16, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+export const PYR = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(PI / 4).translate(0, .5, 0);
+
+const mats = {};
+export const M = c => mats[c] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+export const SHARED = {
+  lantern: new THREE.MeshLambertMaterial({ color: '#ff4d3d', emissive: '#ff5a2a', emissiveIntensity: .25 }),
+  bulb: new THREE.MeshLambertMaterial({ color: '#fff3c0', emissive: '#ffd36b', emissiveIntensity: .2 }),
+  glass: new THREE.MeshLambertMaterial({ color: '#9fd7ee', emissive: '#ffd27a', emissiveIntensity: 0, transparent: true, opacity: .85 }),
+  water: new THREE.MeshLambertMaterial({ color: '#72c6ec', transparent: true, opacity: .92 }),
+};
+
+function add(g, geo, c, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0) {
+  const m = new THREE.Mesh(geo, typeof c === 'string' ? M(c) : c);
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+  m.rotation.set(rx, ry, rz);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m); return m;
+}
+const B = (g, c, w, h, d, x = 0, y = 0, z = 0, ry = 0) => add(g, BOX, c, x, y, z, w, h, d, ry);
+const C = (g, c, r, h, x = 0, y = 0, z = 0, n = 14) => add(g, CYL(n), c, x, y, z, r, h, r);
+const K = (g, c, r, h, x = 0, y = 0, z = 0, n = 8, ry = 0) => add(g, CONE(n), c, x, y, z, r, h, r, ry);
+const S = (g, c, r, x = 0, y = 0, z = 0, sy = 1) => add(g, SPH, c, x, y, z, r, r * sy, r);
+// 人字屋頂：across 是跨距、len 是屋脊長；ry=0 時屋脊沿 z
+const G = (g, c, across, h, len, x, y, z, ry = 0) => add(g, GABLE, c, x, y, z, across, h, len, ry);
+const P = (g, c, w, h, d, x, y, z) => add(g, PYR, c, x, y, z, w, h, d);
+const sub = (g, x = 0, y = 0, z = 0, ry = 0) => { const s = new THREE.Group(); s.position.set(x, y, z); s.rotation.y = ry; g.add(s); return s; };
+
+function beam(g, c, a, b, t = .5) {
+  const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b);
+  const dir = Bv.clone().sub(A); const len = dir.length();
+  const m = new THREE.Mesh(BOXC, typeof c === 'string' ? M(c) : c);
+  m.position.copy(A).add(Bv).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  m.scale.set(t, len, t); m.castShadow = true; g.add(m); return m;
+}
+function lantern(g, x, y, z, r = .5) {
+  const m = new THREE.Mesh(SPH, SHARED.lantern);
+  m.position.set(x, y, z); m.scale.set(r, r * 1.2, r); g.add(m);
+  B(g, '#f6c445', r * .9, r * .3, r * .9, x, y + r * 1.1, z);
+}
+function sign(g, text, w, h, x, y, z, bg = '#fff6df', fg = '#5b3a24', ry = 0) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w);
+  const c = cv.getContext('2d');
+  c.fillStyle = bg; c.fillRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = fg; c.lineWidth = 14; c.strokeRect(10, 10, cv.width - 20, cv.height - 20);
+  c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let fs = cv.height * .58; c.font = `900 ${fs}px "Noto Sans TC",sans-serif`;
+  while (c.measureText(text).width > cv.width * .86 && fs > 10) { fs -= 4; c.font = `900 ${fs}px "Noto Sans TC",sans-serif`; }
+  c.fillText(text, cv.width / 2, cv.height / 2 + 4);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
+}
+export function tree(g, x, z, s = 1, type = 0, y = 0) {
+  if (type === 1) { // 椰子樹
+    C(g, '#a07850', .35 * s, 8 * s, x, y, z, 6);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * PI * 2;
+      const l = add(g, BOXC, '#4fae4a', x + Math.cos(a) * 1.7 * s, y + 7.6 * s, z + Math.sin(a) * 1.7 * s, .5 * s, .15 * s, 3.6 * s, -a + PI / 2, 0, 0);
+      l.rotation.set(0, -a + PI / 2, 0); l.rotateX(.45);
+    }
+    return;
+  }
+  C(g, '#9a7048', .4 * s, (type === 2 ? 2.6 : 3) * s, x, y, z, 6);
+  if (type === 2) add(g, ICO, '#5fb84a', x, y + 4 * s, z, 4.6 * s, 2.4 * s, 4.6 * s);
+  else add(g, ICO, ['#6cc24a', '#5bb043', '#7fd35a'][Math.floor(Math.abs(x * 7 + z * 3)) % 3], x, y + 4.4 * s, z, 2.6 * s, 2.8 * s, 2.6 * s);
+}
+function person(g, x, z, c) {
+  C(g, c, .45, 1.3, x, 0, z, 8); S(g, '#f6d3b3', .42, x, 1.65, z);
+}
+function swallowRidge(g, c, len, x, y, z, ry = 0) {
+  const s = sub(g, x, y, z, ry);
+  B(s, c, len, .55, .55, 0, 0, 0);
+  for (const k of [-1, 1]) {
+    const e = add(s, BOXC, c, k * (len / 2 + .7), .7, 0, 2, .45, .45);
+    e.rotation.z = k * .6;
+  }
+  S(s, '#ffd46b', .5, 0, .8, 0);
+}
+function flowers(g, x0, z0, w, d, n = 30) {
+  const cols = ['#ff7aa8', '#ffd23f', '#b48cff', '#ff8a5b', '#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (i * 37 % 101) / 101 * w, z = z0 + (i * 61 % 97) / 97 * d;
+    S(g, cols[i % cols.length], .55, x, .5, z);
+  }
+}
+
+// ---------------- 招牌地標 1：勝利星村 ----------------
+function jhouse(g, x, z, ry, w = 11, d = 8, hip = true) {
+  const s = sub(g, x, 0, z, ry);
+  B(s, '#a5a9ad', w + 1.4, .6, d + 1.4);
+  B(s, '#f4ecdc', w, 3.4, d, 0, .6, 0);
+  B(s, '#7b5a3e', w + .08, 1.1, d + .08, 0, .6, 0);
+  for (const k of [-1, 1]) B(s, '#5d7186', 2.2, 1.3, .2, k * w * .27, 2.1, d / 2);
+  B(s, '#6d4c33', 1.6, 2.5, .2, 0, .6, d / 2 + .02);
+  if (hip) P(s, '#464d59', w + 2.4, 3.4, d + 2.4, 0, 4, 0);
+  else G(s, '#464d59', d + 2.4, 3, w + 2.4, 0, 4, 0, PI / 2);
+  for (let i = -w / 2 - 1.5; i <= w / 2 + 1.5; i += 1.5) B(s, '#b88b5e', .25, 1.1, .25, i, 0, d / 2 + 2.6);
+  return s;
+}
+function victory(g) {
+  const spots = [[-32, -30, .05, true], [0, -33, 0, false], [32, -29, -.05, true], [-36, 0, PI / 2, false],
+  [36, 2, -PI / 2, true], [-30, 31, 0, true], [32, 30, 0, false], [0, 40, 0, true]];
+  const hs = spots.map(([x, z, r, hip]) => jhouse(g, x, z, r, 11, 8, hip));
+  tree(g, 0, 0, 2.2, 2); tree(g, -16, 16, 1.2, 0); tree(g, 18, -14, 1.3, 0); tree(g, 18, 18, 1.1, 1); tree(g, -18, -16, 1.1, 1);
+  for (const [x, z, c] of [[-10, 12, '#ff7a59'], [10, 12, '#ffcf4a'], [12, -8, '#4aa8e8'], [-12, -8, '#3fae6a']]) {
+    C(g, '#ffffff', .12, 2.6, x, 0, z, 6); K(g, c, 2.4, 1.2, x, 2.4, z, 8); C(g, '#c99a6a', 1, .9, x, 0, z, 10);
+  }
+  for (const [x, z] of [[-20, 22], [20, 22]]) C(g, '#7b5a3e', .2, 5, x, 0, z, 6);
+  for (let i = 0; i <= 10; i++) lantern(g, -20 + i * 4, 4.4 - Math.sin(i / 10 * PI) * .8, 22, .45);
+  // 入口牌樓
+  B(g, '#7b5a3e', .8, 6, .8, -6, 0, 54); B(g, '#7b5a3e', .8, 6, .8, 6, 0, 54); B(g, '#5b3f2a', 14, .9, 1.1, 0, 6, 54);
+  sign(g, '勝利星村', 9, 2, 0, 4.6, 54.6);
+  g.userData.catSpot = hs[2].localToWorld(new THREE.Vector3(0, 6.4, 0)).clone();
+  g.userData.catSpotLocal = new THREE.Vector3(32, 6.4, -29);
+}
+
+// ---------------- 招牌地標 2：屏菸 1936 ----------------
+function tobacco(g) {
+  const brick = '#b95c42';
+  B(g, brick, 58, 7, 16, -10, 0, -16); G(g, '#6b707a', 17.4, 4.2, 59, -10, 7, -16, PI / 2);
+  B(g, '#efe7da', 58.2, .6, 16.2, -10, 4.6, -16);
+  B(g, brick, 46, 6, 14, -16, 0, 6); G(g, '#737985', 15.4, 3.6, 47, -16, 6, 6, PI / 2);
+  B(g, '#efe7da', 46.2, .6, 14.2, -16, 4, 6);
+  for (let i = -36; i < 18; i += 6) B(g, '#5d6f80', 2.4, 2, .2, i, 1.6, -7.9);
+  // 燻菸樓
+  B(g, brick, 12, 16, 12, 28, 0, -8); B(g, '#8b4636', 9, 3.4, 9, 28, 16, -8);
+  for (let k = 0; k < 4; k++) B(g, '#efe7da', 12.2, .4, 12.2, 28, 3 + k * 3.4, -8);
+  G(g, '#5f646d', 11, 3.4, 11, 28, 19.4, -8);
+  // 煙囪
+  C(g, '#a8503a', 2.4, 40, 34, 0, 16, 16); C(g, '#f1ebe0', 2.55, .9, 34, 28, 16, 16); C(g, '#f1ebe0', 2.55, .9, 34, 35, 16, 16);
+  C(g, '#4b3a33', 2.6, 1.2, 34, 40, 16, 16);
+  sign(g, '屏菸1936', 14, 3, -10, 3.2, -7.85);
+  // 菸葉田
+  for (let x = -38; x <= 8; x += 3.2) for (let z = 20; z <= 32; z += 3.2) K(g, '#7fc05a', 1, 2.2, x, 0, z, 5);
+}
+
+// ---------------- 招牌地標 3：縣民公園 ----------------
+function countypark(g) {
+  const H = 36;
+  C(g, '#e9e4da', 5, 1.4, 0, 0, 0, 10);
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * PI * 2 + PI / 4;
+    beam(g, '#ffffff', [Math.cos(a) * 4.5, 1, Math.sin(a) * 4.5], [Math.cos(a) * 1.3, H, Math.sin(a) * 1.3], .7);
+  }
+  for (const [y, r] of [[12, 3.6], [24, 2.6]]) C(g, '#ffffff', r, .6, 0, y, 0, 12);
+  C(g, '#f2a65a', 3.2, 3, 0, H, 0, 10); K(g, '#e8735a', 4, 3, 0, H + 3, 0, 10); C(g, '#ffd46b', .3, 2, 0, H + 6, 0, 6);
+  // 紙漿廠遺構
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+    const x = -48 + i * 8, z = -12 + j * 8;
+    B(g, '#cbc4b7', 6.4, .8, 6.4, x, 0, z);
+    if ((i + j) % 2) B(g, '#87c46a', 6, .25, 6, x, .8, z);
+    for (const [dx, dz] of [[-3, -3], [3, 3], [3, -3]]) if ((i * 3 + j + dx) % 4) B(g, '#bdb5a6', 1, 2 + ((i + j) % 3) * 1.5, 1, x + dx, .8, z + dz);
+  }
+  // 地景劇場
+  for (let k = 0; k < 5; k++) {
+    const m = add(g, new THREE.CylinderGeometry(16 - k * 2.6, 16 - k * 2.6, .7, 24, 1, false, 0, PI), k % 2 ? '#a9d98a' : '#ddd5c6', 18, k * .7 + .35, 26, 1, 1, 1);
+    m.rotation.y = PI / 2;
+  }
+  flowers(g, -50, 14, 34, 10, 40);
+  tree(g, 14, -14, 1.3, 2); tree(g, -8, 20, 1.2, 0); tree(g, 26, 4, 1.1, 1);
+}
+
+// ---------------- 招牌地標 4：森林圖書館 ----------------
+function library(g) {
+  B(g, '#f2f1ec', 48, 1, 34);
+  add(g, BOX, SHARED.glass, 0, 1, 0, 40, 10, 26);
+  B(g, '#ffffff', 44, 1.2, 30, 0, 5.4, 0); B(g, '#ffffff', 46, 1.4, 32, 0, 11, 0);
+  B(g, '#7cc66a', 44, .6, 30, 0, 12.4, 0);
+  for (const [x, z] of [[-20, -13], [20, -13], [-20, 13], [20, 13]]) B(g, '#ffffff', 1.2, 11, 1.2, x, 1, z);
+  for (const [x, z] of [[-14, -6], [-4, 6], [8, -5], [15, 7]]) tree(g, x, z, .8, 0, 13);
+  // 書本雕塑
+  const bk = sub(g, 0, 0, 24);
+  add(bk, BOXC, '#ffffff', -2.4, 3, 0, 5, .6, 7, 0, 0, .35); add(bk, BOXC, '#ffffff', 2.4, 3, 0, 5, .6, 7, 0, 0, -.35);
+  add(bk, BOXC, '#e8574a', -2.6, 2.7, 0, 5.2, .3, 7.2, 0, 0, .35); add(bk, BOXC, '#e8574a', 2.6, 2.7, 0, 5.2, .3, 7.2, 0, 0, -.35);
+  C(bk, '#d9cfbf', 1.2, 1.8, 0, 0, 0);
+  sign(g, '森林圖書館', 12, 2.4, 0, 8.2, 13.2);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; tree(g, Math.cos(a) * 36, Math.sin(a) * 27, 1 + (i % 3) * .2, i % 4 === 0 ? 2 : 0); }
+}
+
+// ---------------- 招牌地標 5：屏東夜市 ----------------
+function nightmarket(g) {
+  const aw = ['#e8473b', '#ffd23f', '#3fa7e8', '#5ccf6a', '#ff8fb1'];
+  const food = ['#f3e2bc', '#c8643a', '#ffd23f', '#7cc66a', '#e8473b'];
+  for (let i = 0; i < 10; i++) for (const side of [-1, 1]) {
+    const x = -29 + i * 6.4, z = side * 7.5;
+    B(g, '#fff7ea', 4.6, 1.1, 2.6, x, 0, z);
+    for (const dx of [-2.2, 2.2]) B(g, '#d8d2c8', .2, 3.2, .2, x + dx, 0, z + side * 1.2);
+    const a = add(g, BOXC, aw[(i + (side > 0 ? 2 : 0)) % aw.length], x, 3.3, z - side * .2, 5.4, .25, 3.6);
+    a.rotation.x = side * .28;
+    for (let k = -1; k <= 1; k++) S(g, food[(i + k + 5) % 5], .45, x + k * 1.3, 1.4, z, .7);
+  }
+  for (const x of [-34, 0, 34]) C(g, '#c0392b', .25, 6, x, 0, 0, 6);
+  for (let i = 0; i <= 26; i++) lantern(g, -33 + i * 2.6, 5.4 - Math.sin((i % 13) / 13 * PI) * .9, 0, .5);
+  // 巨大肉圓
+  C(g, '#e9e2d4', .6, 6, 40, 0, 0, 8); C(g, '#ffffff', 3.6, .4, 40, 6, 0, 18);
+  S(g, '#f3e2bc', 3, 40, 7.4, 0, .55); S(g, '#cc4a2e', 2.1, 40, 8.6, 0, .32);
+  for (let i = 0; i < 6; i++) B(g, '#5cbf4a', .5, .2, .5, 40 + Math.cos(i) * 1.2, 9.3, Math.sin(i * 2) * 1.1);
+  B(g, '#c0392b', .8, 7, .8, -38, 0, -5); B(g, '#c0392b', .8, 7, .8, -38, 0, 5); B(g, '#a52f22', 1.2, 1, 12, -38, 7, 0);
+  sign(g, '屏東夜市', 9, 2.2, -38.7, 5.6, 0, '#ffe36b', '#9b2a1c', -PI / 2);
+  const pc = ['#ff7a59', '#4aa8e8', '#ffcf4a', '#3fae6a', '#b48cff', '#ffffff'];
+  for (let i = 0; i < 18; i++) person(g, -30 + (i * 23 % 60), ((i * 7) % 5 - 2) * 1.1, pc[i % pc.length]);
+}
+
+// ---------------- 其他景點 ----------------
+function temple(g, big) {
+  B(g, '#d9cfbf', 20, 1, 16);
+  B(g, '#d6453a', 14, 5, 9, 0, 1, -1);
+  for (const x of [-6, -3.6, -1.2, 1.2, 3.6, 6]) C(g, '#b8322a', .45, 5, x, 1, 4.3, 10);
+  B(g, '#f6d27a', 15.4, .6, 11, 0, 6, -.4);
+  G(g, '#f29d38', 12.4, 2.8, 17.5, 0, 6.6, -.4, PI / 2);
+  B(g, '#d6453a', 9, 2, 6, 0, 8.6, -.4);
+  G(g, '#f6b13c', 8.5, 2.4, 12, 0, 10.6, -.4, PI / 2);
+  swallowRidge(g, '#f6b13c', 11, 0, 13, -.4);
+  for (const x of [-5, -1.8, 1.8, 5]) lantern(g, x, 5.2, 5, .55);
+  C(g, '#b88a3a', 1.2, 1.4, 0, 1, 8.5, 10); K(g, '#9a7230', 1, 1.2, 0, 2.4, 8.5, 8);
+  B(g, '#cfc5b5', 7, .5, 2.2, 0, 0, 9);
+  if (big) {
+    for (const x of [-6, 6]) C(g, '#c0392b', .6, 7, x, 0, 16, 10);
+    B(g, '#f6d27a', 14, .8, 1.4, 0, 6.6, 16); G(g, '#f29d38', 3, 1.8, 15, 0, 7.4, 16, PI / 2);
+  }
+}
+function hall(g, western) {
+  B(g, '#d8cfc0', 26, .6, 26);
+  B(g, '#f0e6d2', 24, .2, 22, 0, .6, 1);
+  B(g, '#c4583f', 18, 5, 7, 0, .6, -8); G(g, '#a84a35', 8.6, 2.6, 20, 0, 5.6, -8, PI / 2); swallowRidge(g, '#a84a35', 18, 0, 8.2, -8);
+  for (const k of [-1, 1]) { B(g, '#c4583f', 6, 4, 13, k * 9, .6, 1.5); G(g, '#a84a35', 7.6, 2, 14, k * 9, 4.6, 1.5); }
+  for (const x of [-1.8, 1.8]) lantern(g, x, 4.4, -4.2, .5);
+  if (western) {
+    B(g, '#f4efe6', 16, 7, 1.6, 0, .6, 10);
+    for (const x of [-4.5, 0, 4.5]) { B(g, '#6b5446', 2.4, 3.6, 1.8, x, .6, 10); add(g, ARCH, '#6b5446', x, 4.2, 10, 1.2, 1.2, 1.8); }
+    B(g, '#f4efe6', 17, 1, 2, 0, 7.6, 10); G(g, '#f4efe6', 2, 2.2, 8, 0, 8.6, 10, PI / 2);
+  } else {
+    B(g, '#c4583f', 10, 4, 3, 0, .6, 10.5); G(g, '#a84a35', 4.2, 2, 12, 0, 4.6, 10.5, PI / 2);
+    B(g, '#5b3a2a', 2.6, 3, .2, 0, .6, 12.05);
+  }
+}
+function academy(g) {
+  hall(g, false);
+  const pond = add(g, new THREE.CylinderGeometry(7, 7, .3, 24, 1, false, 0, PI), SHARED.water, 0, .2, 15.5, 1, 1, 1);
+  pond.rotation.y = -PI / 2;
+  C(g, '#c0392b', .5, 6, -6, 0, 23, 8); C(g, '#c0392b', .5, 6, 6, 0, 23, 8); B(g, '#f6d27a', 13, .8, 1.2, 0, 5.6, 23); G(g, '#f29d38', 2.6, 1.6, 14, 0, 6.4, 23, PI / 2);
+}
+function gate(g) {
+  B(g, '#a8957a', 14, 7, 9);
+  B(g, '#3d3530', 4.2, 4.4, 9.4, 0, 0, 0);
+  add(g, ARCH, '#3d3530', 0, 4.4, 0, 2.1, 2.1, 9.4);
+  for (let x = -6.5; x <= 6.5; x += 2.6) { B(g, '#9a8870', 1.2, 1.2, 1, x, 7, -4); B(g, '#9a8870', 1.2, 1.2, 1, x, 7, 4); }
+  B(g, '#f3e3c0', 4, 1.1, .3, 0, 5.2, 4.6);
+  C(g, '#ffffff', .12, 6, 5.5, 7, 0, 6); B(g, '#e8473b', 2.4, 1.4, .1, 6.7, 11.4, 0);
+  sign(g, '朝陽門', 3.6, .9, 0, 5.75, 4.8, '#f3e3c0', '#5b3a24');
+}
+function museum(g) {
+  B(g, '#d9d2c4', 32, 1.2, 22); B(g, '#f7f0e1', 28, 10, 14, 0, 1.2, -2);
+  B(g, '#ece4d4', 29, .8, 15, 0, 11.2, -2);
+  for (let i = 0; i < 8; i++) C(g, '#ffffff', .7, 9, -10.5 + i * 3, 1.2, 7.4, 12);
+  B(g, '#fbf7ee', 25, 1, 4, 0, 10.2, 7.4); G(g, '#fbf7ee', 4.4, 3, 25, 0, 11.2, 7.4, PI / 2);
+  for (let k = 0; k < 3; k++) B(g, '#e8e0d0', 14, .4, 1, 0, k * .4, 11.5 - k);
+  for (const x of [-10, -6, 6, 10]) B(g, '#5d7186', 1.8, 3, .2, x, 4, 5.05);
+}
+function station(g) {
+  for (let x = -60; x <= 60; x += 15) B(g, '#cfd5da', 2.2, 9, 2.2, x, 0, 0);
+  B(g, '#bfc6cc', 130, 1.5, 16, 0, 9, 0);
+  for (const z of [-3.5, 3.5]) B(g, '#6b6058', 130, .3, 1.8, 0, 10.5, z);
+  add(g, new THREE.CylinderGeometry(9, 9, 110, 18, 1, true, 0, PI).rotateZ(PI / 2), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, opacity: .9 }), 0, 10.5, 0, 1, .55, 1);
+  B(g, '#f4f6f8', 38, 8, 16, 0, 0, 17); add(g, BOX, SHARED.glass, 0, 1, 25.1, 30, 5.5, .4);
+  B(g, '#ff8a5b', 40, 1, 18, 0, 8, 17);
+  add(g, new THREE.CylinderGeometry(1.8, 1.8, .4, 20), '#ffffff', 0, 6.6, 25.4, 1, 1, 1, 0, PI / 2, 0);
+  sign(g, '屏東車站', 10, 2, 0, 10, 26.05, '#ffffff', '#2d5c8a');
+}
+function theater(g) {
+  C(g, '#eef2f5', 22, 15, 0, 0, 30, 28); add(g, CYL(28), SHARED.glass, 0, 7, 30, 22.4, 3, 22.4);
+  S(g, '#f7f7f7', 22, 0, 15, 30, .22);
+  B(g, '#e3e8ec', 46, 11, 22, -26, 0, 4); B(g, '#d3dae0', 18, 22, 18, 6, 0, -10);
+  add(g, BOX, SHARED.glass, -26, 2, 15.1, 40, 6, .4);
+  C(g, '#d9d2c4', 5, .8, -10, 0, 30, 18); add(g, CYL(18), SHARED.water, -10, .8, 30, 4.4, .3, 4.4); C(g, '#ffffff', .4, 3, -10, .8, 30, 8);
+  sign(g, '屏東演藝廳', 14, 2.6, -26, 9, 15.4, '#ffffff', '#6a3fa0');
+}
+function park(g, shrine) {
+  C(g, '#d9cfbf', 6, .6, 0, 0, 0, 6);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; C(g, '#c0392b', .35, 4.4, Math.cos(a) * 4, .6, Math.sin(a) * 4, 8); }
+  K(g, '#3f9f6b', 6.4, 3.2, 0, 5, 0, 6); S(g, '#ffd46b', .5, 0, 8.4, 0);
+  add(g, CYL(24), SHARED.water, 0, .1, -16, 9, .3, 6);
+  C(g, '#d9d2c4', 1.4, 1.2, 0, 0, -16, 12); C(g, '#ffffff', .3, 3, 0, 1, -16, 8);
+  for (const x of [-8, 8]) B(g, '#b88b5e', 3, .8, 1, x, 0, 8);
+  flowers(g, -14, 10, 28, 8, 26);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + .3; tree(g, Math.cos(a) * 24, Math.sin(a) * 22, 1.1 + (i % 3) * .2, i % 3 === 1 ? 2 : (i % 4 === 0 ? 1 : 0)); }
+  if (shrine) {
+    for (const x of [-4, 4]) for (const z of [16, 24]) { B(g, '#bdb5a6', 1.4, 1.4, 1.4, x, 0, z); B(g, '#cfc8bb', .9, 1.6, .9, x, 1.4, z); B(g, '#bdb5a6', 1.8, .5, 1.8, x, 3, z); }
+    for (let k = 0; k < 4; k++) B(g, '#d6cfc2', 8, .4, 1.4, 0, k * .4, 28 + k * 1.4);
+  }
+}
+function river(g) {
+  // 拱橋：沿本地 x 跨越，溪流沿本地 z
+  const N = 12, span = 26, rise = 3.2;
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N;
+    const x0 = -span / 2 + t0 * span, x1 = -span / 2 + t1 * span;
+    const y0 = 1 + Math.sin(t0 * PI) * rise, y1 = 1 + Math.sin(t1 * PI) * rise;
+    beam(g, '#f1e6d2', [x0, y0, 0], [x1, y1, 0], .01).scale.set(4.2, Math.hypot(x1 - x0, y1 - y0) + .1, .5);
+    for (const z of [-2, 2]) beam(g, '#e2574c', [x0, y0 + 1.1, z], [x1, y1 + 1.1, z], .25);
+    for (const z of [-2, 2]) B(g, '#e2574c', .25, 1.1, .25, x0, y0, z);
+  }
+  for (const x of [-15, 15]) { C(g, '#4a4f58', .18, 5, x, 0, 3, 6); S(g, SHARED.bulb, .6, x, 5.2, 3); }
+  C(g, '#4aa8e8', .35, 1.2, -9, 0, 7, 8); S(g, '#f6d3b3', .35, -9, 1.5, 7);
+}
+function market(g) {
+  for (const x of [-14, 0, 14]) for (const z of [-10, 10]) B(g, '#9aa3ab', .7, 7, .7, x, 0, z);
+  G(g, '#5a8fc2', 24, 4, 32, 0, 7, 0, PI / 2);
+  const fr = ['#ff7a59', '#ffd23f', '#7cc66a', '#e8473b', '#ffa94d'];
+  for (let i = 0; i < 6; i++) for (const z of [-5, 5]) { B(g, '#fff7ea', 3.6, 1, 2.2, -12 + i * 4.8, 0, z); for (let k = 0; k < 3; k++) B(g, fr[(i + k) % 5], .9, .7, .9, -13.2 + i * 4.8 + k * 1.2, 1, z); }
+  C(g, '#ffffff', 2.2, .3, 0, 11.5, 0, 16); S(g, '#f3e2bc', 1.8, 0, 12.2, 0, .55); S(g, '#cc4a2e', 1.2, 0, 13, 0, .3);
+  sign(g, '北區市場', 9, 2, 0, 5.6, 12.1, '#ffffff', '#2d5c8a');
+  const pc = ['#ff7a59', '#4aa8e8', '#ffcf4a', '#3fae6a'];
+  for (let i = 0; i < 8; i++) person(g, -12 + i * 3.3, (i % 2 ? 1 : -1) * 1.2, pc[i % 4]);
+}
+function sugar(g) {
+  B(g, '#a9553d', 26, 9, 14, -12, 0, -8); G(g, '#7a7f88', 15.4, 4, 27, -12, 9, -8, PI / 2);
+  for (let i = -22; i <= -2; i += 5) B(g, '#5d7186', 2, 2.6, .2, i, 3, -.9);
+  C(g, '#9c4a36', 2, 30, 6, 0, -12, 14); C(g, '#f1ebe0', 2.15, .8, 6, 24, -12, 14);
+  B(g, '#ffffff', 9, 3.6, 6, 6, 0, 8); const aw = add(g, BOXC, '#4aa8e8', 6, 3.8, 11.4, 9.6, .25, 2.4); aw.rotation.x = .3;
+  B(g, '#e8c48a', .6, 3, .6, 6, 3.6, 13); add(g, BOXC, '#ff9fb2', 6, 8.4, 13, 2.6, 3.8, 1);
+  B(g, '#7a4a33', 2.7, 1.2, 1.1, 6, 9.3, 13);
+  add(g, CYL(20), SHARED.water, 18, .1, 2, 5, .3, 4);
+  sign(g, '糖廠冰店', 6, 1.4, 6, 2.6, 11.05, '#ffffff', '#2d6fa8');
+}
+function craft(g) {
+  const walls = ['#d9b48a', '#e8d5b5', '#c9a27a', '#efe1c6', '#d1ab80', '#e4cba4'];
+  const noren = ['#2d5c8a', '#c2452d', '#3f8f6b', '#6a3fa0', '#e9a23b', '#2d5c8a'];
+  for (let i = 0; i < 6; i++) {
+    const x = -20 + i * 8;
+    B(g, walls[i], 6.6, 3.6, 7, x, 0, 0); G(g, '#4c5462', 7.6, 2.4, 8.2, x, 3.6, 0);
+    B(g, noren[i], 2.6, 1.2, .15, x, 1.9, 3.6); B(g, '#6d4c33', 1.8, 1.9, .1, x, 0, 3.55);
+    C(g, '#b07a50', .6, .8, x + 2.4, 0, 4.4, 8); S(g, '#5bb043', .9, x + 2.4, 1.4, 4.4);
+  }
+  for (const x of [-24, 24]) { C(g, '#7b5a3e', .15, 4.5, x, 0, 6, 6); }
+  for (let i = 0; i <= 12; i++) B(g, ['#ff7a59', '#ffd23f', '#4aa8e8', '#3fae6a'][i % 4], .9, 1, .05, -24 + i * 4, 3.6 - Math.sin(i / 12 * PI) * .7, 6);
+}
+
+const BUILDERS = {
+  victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
+  temple: (g, lm) => temple(g, lm.id === 'cifeng'),
+  hall: (g, lm) => hall(g, lm.id === 'zongsheng'),
+  park: (g, lm) => park(g, lm.id === 'pingtungpark'),
+};
+export function buildLandmark(lm) {
+  const g = new THREE.Group();
+  BUILDERS[lm.model](g, lm);
+  if (lm.id === 'haifeng') g.scale.setScalar(.85);
+  return g;
+}
+
+// ---------------- 隱藏動物 ----------------
+export function buildAnimal(kind) {
+  const g = new THREE.Group();
+  if (kind === 'monkey') {
+    S(g, '#9b6a43', .9, 0, 1, 0, 1.15); S(g, '#9b6a43', .75, 0, 2.5, 0); S(g, '#f2d2b0', .5, 0, 2.4, .45, .8);
+    for (const k of [-1, 1]) { S(g, '#f2d2b0', .3, k * .78, 2.6, 0); S(g, '#222', .09, k * .2, 2.65, .88); }
+    beam(g, '#9b6a43', [0, .8, -.7], [0, 2, -1.8], .2);
+  } else if (kind === 'egret') {
+    S(g, '#ffffff', .8, 0, 2.4, 0, .7).scale.set(1.3, .6, .7); beam(g, '#ffffff', [.8, 2.6, 0], [1.2, 3.8, 0], .3);
+    S(g, '#ffffff', .35, 1.25, 3.95, 0); beam(g, '#ffc83d', [1.5, 3.95, 0], [2.3, 3.85, 0], .12); S(g, '#222', .06, 1.4, 4.05, .25);
+    for (const z of [-.25, .25]) beam(g, '#333', [0, 1.9, z], [0, 0, z], .1);
+  } else {
+    S(g, '#ffa94d', .8, 0, .8, 0, .75).scale.set(1.3, .6, .75); S(g, '#ffa94d', .55, 1, 1.25, 0);
+    for (const z of [-.3, .3]) K(g, '#ffa94d', .2, .45, 1.05, 1.6, z, 4);
+    for (const z of [-.2, .2]) S(g, '#222', .07, 1.5, 1.3, z);
+    beam(g, '#ffa94d', [-1, .9, 0], [-1.5, 2, 0], .22);
+  }
+  return g;
+}
+
+// ---------------- 車子與公車 ----------------
+export function makeCar(color) {
+  const g = new THREE.Group();
+  B(g, color, 4.2, 1.2, 2.1, 0, .35, 0); B(g, '#eaf4fb', 2.4, 1, 1.9, -.2, 1.5, 0);
+  for (const [x, z] of [[-1.3, -1.05], [1.3, -1.05], [-1.3, 1.05], [1.3, 1.05]]) B(g, '#333', .9, .7, .3, x, 0, z);
+  return g;
+}
+export function makeBus() {
+  const g = new THREE.Group();
+  B(g, '#46b37a', 12, 3, 3.2, 0, .5, 0); B(g, '#d6eefa', 11, 1.2, 3.3, 0, 2, 0); B(g, '#ffffff', 11.6, .4, 3, 0, 3.5, 0);
+  B(g, '#ffd23f', 12.1, .5, 3.25, 0, 1.1, 0);
+  for (const x of [-4, 4]) for (const z of [-1.6, 1.6]) B(g, '#333', 1.2, 1.1, .4, x, 0, z);
+  sign(g, '屏東觀光巴士', 5, .9, 0, 4.6, 0, '#ffffff', '#2f8a5a');
+  return g;
+}

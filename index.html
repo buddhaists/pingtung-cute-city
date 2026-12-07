@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>屏東市 3D 可愛地圖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  熱帶南國、可愛、像一張會動的觀光明信片
+   IDEA   等角視的屏東市立體模型（像桌上的城市積木盒）
+   PICTURE 全螢幕 3D 城市，景點用 Q 版積木地標
+   COLOUR 椰子綠＋陽光黃＋珊瑚紅，白色圓角面板
+   TYPE   Noto Sans TC 900/700/400
+   LAYOUT 3D 滿版；左上標題、右上控制盤、底部分類與景點列、右下小地圖 */
+:root{--ink:#3b2f2a;--sub:#7a6a5e;--panel:rgba(255,253,247,.92);--line:rgba(120,90,60,.14);--sun:#ffcf4a;--coral:#ff7a59;--leaf:#3fae6a;--sky:#4aa8e8;--shadow:0 6px 22px rgba(80,50,20,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(#7cc4f4,#d8f0ff)}
+#app{position:fixed;inset:0}
+#app canvas{display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.panel{background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:18px;box-shadow:var(--shadow);border:1px solid var(--line)}
+/* 左上標題 */
+#title{position:fixed;left:14px;top:14px;padding:12px 16px;max-width:min(430px,calc(100vw - 28px));z-index:5}
+#title h1{margin:0;font-size:20px;font-weight:900;line-height:1.2}
+#title p{margin:3px 0 8px;font-size:12.5px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:#fff;border:1px solid var(--line);white-space:nowrap}
+button.chip:hover{background:#fff6dc}
+.chip.sun{background:#fff3c7}.chip.coral{background:#ffe3d9}.chip.leaf{background:#dcf3e2}
+/* 右上控制 */
+#ctrl{position:fixed;right:14px;top:14px;width:268px;padding:10px;z-index:5}
+#ctrl .head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#clock{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;color:#e0663f;margin-left:auto}
+#ctrl input[type=range]{width:100%;accent-color:#ff9a3c;margin:2px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px}
+.btn{min-height:36px;padding:6px 8px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn:hover{background:#fff6dc}
+.btn.on{background:#ffd76a;border-color:#f2b53a}
+#ctrl.collapsed .body{display:none}
+#ctrl.collapsed{width:auto}
+#help{font-size:11.5px;color:var(--sub);margin-top:8px;line-height:1.45}
+/* 底部 */
+#bottom{position:fixed;left:14px;right:14px;bottom:12px;padding:8px 10px;z-index:5;display:grid;gap:7px}
+#bottom .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+#bottom .row>*{flex:none}
+.cat{padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:13px;min-height:34px}
+.cat.on{background:var(--ink);color:#fff}
+#search{flex:1 1 220px!important;min-width:180px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:inherit;font-size:16px;background:#fff;min-height:34px}
+.lm{padding:6px 11px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:700;min-height:34px}
+.lm.got::after{content:" ✓";color:var(--leaf)}
+.lm.sel{background:#fff0c2;border-color:#f2b53a}
+/* 小地圖 */
+#mini{position:fixed;right:14px;bottom:calc(var(--bh,110px) + 22px);padding:8px;z-index:4}
+#mini .mh{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:4px;gap:8px}
+#mini canvas{display:block;border-radius:10px;cursor:crosshair}
+#mini.collapsed canvas{display:none}
+/* 地標標籤 */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;transform:translate(-50%,-100%);padding:3px 10px 3px 6px;border-radius:999px;background:#fffdf7;border:2px solid var(--c,#999);font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(60,40,20,.18);display:flex;align-items:center;gap:4px;will-change:transform}
+.lbl::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c,#999)}
+.lbl .e{font-size:15px}
+.lbl.sel{background:var(--c);color:#fff;z-index:2}
+.lbl.hide{display:none}
+.compact .lbl{padding:3px 5px}.compact .lbl .n{display:none}
+.compact .lbl:hover .n,.compact .lbl.sel .n{display:inline}.compact .lbl:hover{z-index:3;padding:3px 10px 3px 6px}
+/* 資訊卡 */
+#card{position:fixed;left:14px;bottom:calc(var(--bh,110px) + 22px);width:min(360px,calc(100vw - 28px));padding:14px 16px 12px;z-index:6;display:none}
+#card.show{display:block;animation:pop .28s ease-out}
+@keyframes pop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+#card .top{display:flex;gap:10px;align-items:flex-start}
+#card .em{font-size:34px;line-height:1}
+#card h2{margin:0;font-size:19px;font-weight:900;line-height:1.25}
+#card .en{font-size:12px;color:var(--sub)}
+#card p{margin:8px 0 10px;font-size:14px}
+#card .acts{display:flex;gap:6px;flex-wrap:wrap}
+#card .x{margin-left:auto;font-size:18px;width:36px;height:36px;border-radius:50%;flex:none}
+#card .x:hover{background:#f3ece0}
+.stamp{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:#c2452d}
+/* 提示與彈窗 */
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);padding:10px 18px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;z-index:20;transition:transform .35s;pointer-events:none;max-width:calc(100vw - 30px);text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;background:rgba(40,25,15,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#modal.show{display:flex}
+#modal .box{max-width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 20px;position:relative}
+#modal h3{margin:0 0 10px;font-size:20px;font-weight:900}
+#modal .close{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;font-size:18px}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.st{border:2px dashed #d9c8b2;border-radius:14px;padding:10px 6px;text-align:center;font-size:12.5px;font-weight:700;color:#b5a593;min-height:96px}
+.st .b{font-size:30px;filter:grayscale(1);opacity:.35}
+.st.got{border:2px solid #e2573f;color:#c2452d;background:#fff4ef;transform:rotate(-3deg)}
+.st.got .b{filter:none;opacity:1}
+#modal img{max-width:100%;border-radius:12px;display:block}
+.cert{text-align:center;padding:14px;border:6px double #e2573f;border-radius:16px;background:#fffaf0}
+.cert .big{font-size:56px}
+/* 載入 */
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#7cc4f4,#d8f0ff);z-index:50;transition:opacity .5s}
+#loading .logo{font-size:56px;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+#loading .bar{width:min(320px,80vw);height:12px;border-radius:99px;background:rgba(255,255,255,.7);overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf4a,#ff7a59);border-radius:99px;transition:width .2s}
+#loading .msg{font-weight:700}
+#credit{position:fixed;left:50%;transform:translateX(-50%);bottom:2px;font-size:10.5px;color:rgba(40,30,20,.65);z-index:4;white-space:nowrap}
+#credit a{color:inherit}
+@media (max-width:760px){
+  #title{padding:9px 12px;right:70px;max-width:none}
+  #title h1{font-size:16px}
+  #title p{display:none}
+  #ctrl{width:min(268px,calc(100vw - 28px));top:auto;bottom:calc(var(--bh,110px) + 22px)}
+  #mini{display:none}
+  #card{bottom:calc(var(--bh,110px) + 22px)}
+  #ctrl:not(.collapsed)~#card{display:none}
+  .chip{font-size:11.5px;padding:3px 8px}
+}
+@media (prefers-reduced-motion:reduce){#card.show,#loading .logo{animation:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="loading"><div class="logo">🌴</div><div class="msg" id="lmsg">正在搭建屏東市…</div><div class="bar"><i id="lbar"></i></div></div>
+<div id="app"></div>
+<div id="labels"></div>
+
+<header id="title" class="panel">
+  <h1 data-k="title">🌴 屏東市 3D 可愛地圖</h1>
+  <p data-k="sub">20 個人氣景點｜眷村文創・古蹟廟宇・夜市美食・森林圖書館</p>
+  <div class="chips">
+    <span class="chip sun" id="wx">☀️ 屏東市</span>
+    <button class="chip coral" id="stampChip">🎴 0/20</button>
+    <button class="chip leaf" id="animalChip">🥚 0/3</button>
+  </div>
+</header>
+
+<aside id="ctrl" class="panel">
+  <div class="head">
+    <button class="btn" id="collapse" data-k="collapse">⚙️ 收合</button>
+    <button class="btn" id="lang">🌐 EN</button>
+    <span id="clock">10:30</span>
+  </div>
+  <div class="body">
+    <input type="range" id="time" min="0" max="24" step="0.05" value="10.5" aria-label="時間">
+    <div class="grid g4">
+      <button class="btn" data-t="6.3" data-k="morning">🌅 晨</button>
+      <button class="btn" data-t="12" data-k="noon">☀️ 晝</button>
+      <button class="btn" data-t="17.6" data-k="dusk">🌇 夕</button>
+      <button class="btn" data-t="20.5" data-k="night">🌙 夜</button>
+    </div>
+    <div class="grid">
+      <button class="btn" id="pano" data-k="pano" style="grid-column:1/-1;background:#e3f2ff">🏔️ 高屏溪眺望</button>
+      <button class="btn" id="tour" data-k="tour">🎬 自動導覽</button>
+      <button class="btn" id="bus" data-k="bus">🚌 搭車逛屏東</button>
+      <button class="btn" id="flow" data-k="flow">⏩ 時間流動</button>
+      <button class="btn" id="fire" data-k="fire">🎆 星光煙火</button>
+      <button class="btn" id="rain" data-k="rain">🌧️ 下雨</button>
+      <button class="btn" id="view" data-k="top">🗺️ 俯視</button>
+      <button class="btn" id="music" data-k="music">🎵 音樂：關</button>
+      <button class="btn on" id="sfx" data-k="sfx">🔊 音效</button>
+      <button class="btn on" id="lblBtn" data-k="labels">🏷️ 地標：開</button>
+      <button class="btn" id="share" data-k="share">🔗 分享視角</button>
+      <button class="btn" id="post" data-k="post">📸 明信片</button>
+      <button class="btn" id="home" data-k="home">🏠 城市全景</button>
+    </div>
+    <div id="help" data-k="help">左鍵旋轉 · 右鍵平移 · 滾輪縮放 · 點車可跟隨 · 找 3 隻隱藏動物</div>
+  </div>
+</aside>
+
+<section id="card" class="panel" aria-live="polite"></section>
+
+<div id="mini" class="panel">
+  <div class="mh"><span data-k="mini">🗺️ 雷達小地圖</span><button class="btn" id="miniBtn" style="min-height:28px;padding:2px 8px">−</button></div>
+  <canvas id="miniCv" width="160" height="230"></canvas>
+</div>
+
+<nav id="bottom" class="panel">
+  <div class="row" id="cats"></div>
+  <div class="row" id="lms"></div>
+</nav>
+
+<div id="toast"></div>
+<div id="modal"><div class="box panel"><button class="close" id="mclose">✕</button><div id="mbody"></div></div></div>
+<div id="credit">地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者 · 地形 AWS Terrain Tiles</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
