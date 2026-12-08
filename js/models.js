@@ -934,46 +934,109 @@ function university(g) {
 // ---------------- 校園：屏東市復興國小 ----------------
 // ---------------- 屏東市復興國小（依 Google 衛星空拍與 OSM 校舍輪廓）----------------
 // 校舍四棟圍出中庭，整區轉約 13.5°（東端偏南）。本地 u 沿校舍長軸往東、v 往南，原點在校舍群中央，單位公尺
-// 一棟校舍：u0～u1、v0～v1、高 h；roof：solar 鋪滿太陽能板、rows 指定排數、dark 深灰平頂
+// 校舍配色：米白牆、粉紅（鮭魚紅）飾帶、淺色遮陽板與柱列、深灰藍玻璃、灰色石材基座
+const SC = { wall: '#f4ecdc', trim: '#e0806e', cream: '#fbf6ec', shade: '#e6dac4', win: '#6f8aa6', base: '#b7aea1', door: '#8a6a52' };
+// 一棟校舍：u0～u1、v0～v1、高 h。cor 指面向中庭的開放走廊在哪一側（n/s/e/w，v 往南、u 往東）
+// roof：solar 鋪太陽能板（rows 指定排數、solar 指定沿長軸的鋪設範圍）、dark 深灰平頂
 function schoolBlock(s, u0, u1, v0, v1, h, o = {}) {
-  const { roof = 'solar', wall = '#f6efe2', trim = '#e8907f', win = '#6f8aa6', rows = -1, grid = true } = o;
+  const { roof = 'solar', wall = SC.wall, trim = SC.trim, rows = -1, grid = true, cor = null, solar = null } = o;
   const w = u1 - u0, d = v1 - v0, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
-  B(s, wall, w, h, d, cu, 0, cv);
-  for (let y = 1.4; y < h - 1.6; y += 3.4) { // 各層窗帶與樓板飾帶
-    B(s, win, w - 1.4, 1.4, d + .14, cu, y, cv); B(s, win, w + .14, 1.4, d - 1.4, cu, y, cv);
-    B(s, trim, w + .18, .32, d + .18, cu, y + 2, cv);
+  const side = cor || 's', along = side === 'e' || side === 'w';
+  const Lx = along ? d : w, D = along ? w : d; // 本地 x 沿長邊、走廊在本地 +z
+  const k = sub(s, cu, 0, cv, { s: 0, n: PI, e: PI / 2, w: -PI / 2 }[side]);
+  const toX = t => ({ s: t - cu, n: cu - t, e: cv - t, w: t - cv }[side]); // 世界 u／v → 本地 x
+  const nF = Math.max(1, Math.round((h - .6) / 3.4)), fh = (h - .6) / nF;
+  const cd = cor ? Math.min(2.6, D * .25) : 0, zb = D / 2 - cd, zc = (zb - D / 2) / 2; // 走廊深、教室牆面、量體中心
+  B(k, SC.base, Lx + .12, .6, D - cd + .12, 0, 0, zc);
+  B(k, wall, Lx, h, D - cd, 0, 0, zc);
+  const face = (z, sgn) => { // 外牆：每層窗帶、直櫺、水平遮陽板
+    for (let f = 0; f < nF; f++) { const y = f * fh;
+      B(k, SC.win, Lx - 1.6, 1.5, .1, 0, y + 1.1, z + sgn * .04);
+      for (let x = -Lx / 2 + 1.6; x < Lx / 2 - 1; x += 2.2) B(k, SC.cream, .22, 1.6, .2, x, y + 1.05, z + sgn * .06);
+      B(k, SC.shade, Lx + .2, .18, .7, 0, y + fh - .5, z + sgn * .35);
+      if (f > 0) B(k, trim, Lx + .1, .22, .14, 0, y - .2, z + sgn * .07); // 粉紅樓板飾帶
+    }
+  };
+  face(-D / 2, -1);
+  if (cor) {
+    B(k, '#d8d0c4', Lx, .12, cd, 0, 0, zb + cd / 2); // 一樓走廊地坪
+    for (let f = 0; f < nF; f++) { const y = f * fh;
+      B(k, SC.win, Lx - 1, 1.4, .1, 0, y + 1.2, zb + .04); // 教室面向走廊的窗
+      for (let x = -Lx / 2 + 2.5; x < Lx / 2 - 1; x += 8) B(k, SC.door, 1.1, 2.2, .12, x, y + .1, zb + .06); // 教室門
+      if (f > 0) {
+        B(k, SC.cream, Lx, .3, cd, 0, y - .3, zb + cd / 2); // 走廊樓板
+        B(k, trim, Lx + .1, .34, .2, 0, y - .32, D / 2 - .1); // 樓板邊緣粉紅飾帶
+        B(k, SC.cream, Lx, 1, .16, 0, y, D / 2 - .08); // 女兒牆式欄杆
+        B(k, trim, Lx + .06, .1, .26, 0, y + 1, D / 2 - .1);
+      }
+    }
+    B(k, SC.cream, Lx, .4, cd, 0, h - .4, zb + cd / 2); // 走廊頂板
+    for (let x = -Lx / 2 + .3; x <= Lx / 2; x += Math.max(3.6, (Lx - .6) / Math.round((Lx - .6) / 4.2))) B(k, SC.cream, .5, h, .5, x, 0, D / 2 - .3); // 柱列
+  } else face(D / 2, 1);
+  for (let f = 0; f < nF; f++) for (const sx of [-1, 1]) B(k, SC.win, .1, 1.3, Math.min(3, (D - cd) * .3), sx * (Lx / 2 + .04), f * fh + 1.2, zc); // 山牆小窗
+  // 屋頂：女兒牆、屋面、太陽能板
+  const rc = roof === 'dark' ? '#62666c' : trim;
+  for (const z of [-1, 1]) B(k, rc, Lx + .4, .9, .4, 0, h, z * (D / 2 - .1));
+  for (const x of [-1, 1]) B(k, rc, .4, .9, D, x * (Lx / 2 - .1), h, 0);
+  B(k, roof === 'dark' ? '#4b5057' : '#d3ccbf', Lx - .3, .3, D - .3, 0, h, 0);
+  if (roof === 'dark') return k;
+  let x0 = -Lx / 2 + 1.3, x1 = Lx / 2 - 1.3;
+  if (solar) { const [p, q] = solar.map(toX).sort((m, n) => m - n); x0 = Math.max(x0, p); x1 = Math.min(x1, q); }
+  const len = x1 - x0, xc = (x0 + x1) / 2, span = D - 2.4;
+  const n = rows >= 0 ? rows : Math.max(1, Math.floor(span / 3)), rw = rows >= 0 ? 2.6 : span / n - .5;
+  for (let r = 0; r < n; r++) {
+    const z = (r - (n - 1) / 2) * (rows >= 0 ? 4.2 : span / n);
+    B(k, '#8d949b', len, .3, rw * .6, xc, h + .3, z); // 支架
+    B(k, '#2c3a57', len, .2, rw, xc, h + .6, z);
+    for (let x = x0 + 2; x < x1 - .5; x += 2) B(k, '#5d6f93', .07, .22, rw, x, h + .6, z); // 模組分隔線
   }
-  B(s, roof === 'dark' ? '#62666c' : trim, w + .5, .9, d + .5, cu, h, cv); // 女兒牆
-  B(s, roof === 'dark' ? '#4b5057' : '#d3ccbf', w - .5, .3, d - .5, cu, h + .6, cv);
-  if (roof === 'dark') return;
-  const along = w >= d, L = (along ? w : d) - 2.6, span = (along ? d : w) - 2.4;
-  const n = rows >= 0 ? rows : Math.max(1, Math.floor(span / 3));
-  for (let k = 0; k < n; k++) {
-    const off = (k - (n - 1) / 2) * (rows >= 0 ? 4.2 : span / n);
-    if (along) B(s, '#2c3a57', L, .3, rows >= 0 ? 2.6 : span / n - .5, cu, h + .8, cv + off);
-    else B(s, '#2c3a57', rows >= 0 ? 2.6 : span / n - .5, .3, L, cu + off, h + .8, cv);
-  }
-  if (rows < 0 && grid) for (let t = -L / 2 + 12; t < L / 2 - 4; t += 12) { // 粉紅色分隔走道
-    if (along) B(s, trim, .7, .4, d - .6, cu + t, h + .85, cv); else B(s, trim, w - .6, .4, .7, cu, h + .85, cv + t);
-  }
+  if (rows < 0 && grid) for (let x = x0 + 12; x < x1 - 4; x += 12) B(k, trim, .7, .4, D - .6, x, h + .5, 0); // 粉紅色分隔走道
+  return k;
+}
+// 樓梯間塔：比校舍略高，四角粉紅壁柱、頂部粉紅框，直條採光窗
+function stairTower(s, u, v, w, d, h, trim = SC.trim) {
+  B(s, SC.base, w + .1, .6, d + .1, u, 0, v); B(s, SC.wall, w, h, d, u, 0, v);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(s, trim, .7, h, .7, u + sx * (w / 2 - .3), 0, v + sz * (d / 2 - .3));
+  B(s, trim, w + .3, 1.2, d + .3, u, h, v); B(s, '#d3ccbf', w - .5, .3, d - .5, u, h + .9, v);
+  B(s, '#2c3a57', w - 2, .2, d - 2, u, h + 1.25, v); B(s, trim, w - .6, .3, .5, u, h + 1.2, v); // 屋頂太陽能板（中間粉紅分隔）
+  for (const sz of [-1, 1]) { B(s, SC.win, w * .28, h - 3.2, .1, u, 1.6, v + sz * (d / 2 + .04));
+    for (let y = 4; y < h - 1.6; y += 3.4) B(s, SC.cream, w * .32, .25, .16, u, y, v + sz * (d / 2 + .06)); }
+  for (const sx of [-1, 1]) B(s, SC.win, .1, h - 3.2, d * .28, u + sx * (w / 2 + .04), 1.6, v);
 }
 function school(g) {
   const s = sub(g, 0, 0, 0, -.2356); // 轉到校舍長軸方向
-  // 校園地面
-  B(s, '#d9d4c9', 74.5, .14, 35.4, 6.75, 0, 8.6); // 中庭鋪面
-  // 四棟校舍（尺寸取自 OSM 輪廓）
-  schoolBlock(s, -48, -30.5, -7, 35, 14, { roof: 'dark', trim: '#cfc8bb' }); // 西棟：深灰平屋頂
-  schoolBlock(s, -37, 35.4, -26, -9.1, 14, { trim: '#d8d0c2', rows: 2 }); // 北棟：米灰屋頂、兩排太陽能板
+  // 中庭鋪面：淺灰地磚加分格線
+  B(s, '#d9d4c9', 74.5, .14, 35.4, 6.75, 0, 8.6);
+  for (let u = -28; u < 44; u += 5) B(s, '#e9e5dc', .18, .16, 35.4, u, 0, 8.6);
+  for (let v = -7; v < 26; v += 5) B(s, '#e9e5dc', 74.5, .16, .18, 6.75, 0, v);
+  // 四棟校舍圍出中庭（尺寸取自 OSM 輪廓），走廊都面向中庭
+  schoolBlock(s, -48, -30.5, -7, 35, 14, { roof: 'dark', trim: '#cfc8bb', cor: 'e' }); // 西棟：深灰平屋頂
+  const nb = schoolBlock(s, -37, 35.4, -26, -9.1, 14, { trim: '#d8d0c2', rows: 2, cor: 's', solar: [-2, 34] }); // 北棟：米灰屋頂、東半段兩排太陽能板
+  for (const [u, v] of [[-30, -20], [-24, -20], [-18, -20]]) { C(s, '#e9edf0', 1.2, 2.2, u, 14.3, v, 12); C(s, '#c9d1d7', 1.25, .2, u, 16.5, v, 12); } // 屋頂水塔
+  B(s, '#e2dbcc', 7, 2.8, 5, -9, 14.3, -21); B(s, '#9aa0a6', 7.4, .3, 5.4, -9, 17.1, -21); // 屋頂機房
   schoolBlock(s, 35.4, 44, -15.2, -9.1, 14, { roof: 'dark', trim: '#d8d0c2' });
-  schoolBlock(s, 44, 59.4, -22, 39.2, 14); // 東棟：粉紅框太陽能屋頂
-  schoolBlock(s, -8.5, 44, 26.3, 39.2, 14); // 南棟
-  schoolBlock(s, -48, -8.4, 35, 47.6, 8); // 西南：非營利幼兒園
+  schoolBlock(s, 44, 59.4, -14, 39.2, 14, { cor: 'w' }); // 東棟：粉紅框太陽能屋頂
+  schoolBlock(s, -8.5, 34, 26.3, 39.2, 14, { cor: 'n' }); // 南棟
+  stairTower(s, 51.7, -18, 15.4, 8, 15.5); // 東棟北端
+  stairTower(s, 39, 32.7, 10, 13, 15.5); // 南棟東端轉角（接東棟）
+  schoolBlock(s, -40, -8.4, 35, 47.6, 8, { cor: 'n' }); // 西南：非營利幼兒園（兩層樓）
+  stairTower(s, -44, 41.3, 8, 12.6, 10.5);
   schoolBlock(s, -17.3, -8.4, 27, 35, 8, { grid: false });
+  // 幼兒園遊戲區：彩色溜滑梯與軟墊
+  B(s, '#7cc3a5', 10, .2, 7, -24, 0, 30.5);
+  B(s, '#ffcf4a', 2.4, 2.6, 2.4, -26.5, 0, 30.5); K(s, '#ff7a59', 2, 1.4, -26.5, 2.6, 30.5, 4, PI / 4);
+  slab(s, '#4aa8e8', [-25.3, 2.4, 30.5], [-20.5, .3, 30.5], 1, .2);
+  for (const [u, c] of [[-29.5, '#ff9fb2'], [-28.5, '#b48cff']]) S(s, c, .5, u, .5, 33);
   // 北棟西端的樓梯間（紅褐色屋頂）
   B(s, '#efe6d6', 7, 16, 8, -40.5, 0, -24); G(s, '#9a5a45', 8, 2.2, 9, -40.5, 16, -24, PI / 2);
-  // 中庭：草地、樹、升旗台
-  for (const [u, v, w, d] of [[2, -4, 16, 5], [22, 4, 10, 6], [-14, 16, 12, 6], [30, 18, 8, 5]]) B(s, '#93c26a', w, .3, d, u, 0, v);
-  for (const [u, v, sc] of [[-22, 0, 1.2], [-6, 8, 1.3], [12, -3, 1.1], [27, 13, 1.3], [-18, 21, 1.1], [36, -2, 1.2], [6, 20, 1]]) tree(s, u, v, sc, 0);
+  for (const z of [-28.05, -19.95]) B(s, SC.win, 1.6, 12, .1, -40.5, 2, z);
+  // 北棟北側的白色長廊棚
+  for (let u = -10; u <= 34; u += 4) for (const v of [-28.6, -32.4]) C(s, '#f4f4f0', .12, 3, u, 0, v, 6);
+  B(s, '#ffffff', 45, .25, 4.6, 12, 3, -30.5); B(s, '#e3e6e8', 45, .3, .2, 12, 2.9, -32.8);
+  // 中庭：中軸一列方形草地與大樹、南側樹帶、升旗台
+  for (const u of [-22, -6, 10, 26]) { B(s, '#93c26a', 9, .3, 7, u, 0, 4.5); B(s, '#cfc8ba', 9.4, .35, .3, u, 0, 1); B(s, '#cfc8ba', 9.4, .35, .3, u, 0, 8); tree(s, u, 4.5, 1.25, 0); }
+  B(s, '#93c26a', 40, .3, 3.5, 13, 0, 22.3);
+  for (const u of [-2, 12, 26]) tree(s, u, 22.3, 1.05, 0);
   B(s, '#e2dccf', 6, .8, 4, -24, 0, 21); C(s, '#ffffff', .15, 11, -24, .8, 21, 6); B(s, '#e8473b', 2.6, 1.7, .1, -22.6, 9.6, 21);
   // 西側：PU 跑道操場、籃球場、器材室
   track(s, -70, 27, 21, 46);
@@ -988,15 +1051,16 @@ function school(g) {
   for (let u = 64; u < 111; u += 2.8) B(s, '#ffffff', .15, .2, 5, u, 0, 4.5);
   for (const [u, c] of [[67, '#ff6b6b'], [75.4, '#ffffff'], [84, '#4aa8e8'], [95, '#ffd23f']]) { B(s, c, 2, 1.1, 4.2, u, .2, 4.5); B(s, '#eaf4fb', 1.8, .8, 2.4, u, 1.3, 4.7); }
   B(s, '#d8d2c4', 14, .18, 10, 117, 0, 11);
-  for (const v of [5, 17]) B(s, '#c9a27a', 1.4, 4, 1.4, 123, 0, v);
-  B(s, '#f29d38', 1.6, 1.2, 13.4, 123, 4, 11);
+  for (const v of [5, 17]) { B(s, SC.base, 1.8, .5, 1.8, 123, 0, v); B(s, SC.trim, 1.4, 4.2, 1.4, 123, .5, v); B(s, SC.cream, 1.7, .3, 1.7, 123, 4.7, v); }
+  B(s, SC.cream, 1.6, 1.1, 13.4, 123, 4, 11); B(s, SC.trim, 1.7, .25, 13.6, 123, 5.1, 11);
+  B(s, SC.wall, 3, 3, 3.2, 119, 0, 20.5); B(s, SC.trim, 3.4, .4, 3.6, 119, 3, 20.5); B(s, SC.win, 3.05, 1.2, 2.2, 119, 1.3, 20.5); // 警衛室
   sign(s, '復興國小', 8, 1.8, 123.9, 2.6, 11, '#ffffff', '#c2452d', PI / 2);
   // 東北角：太陽能屋頂的活動中心與綠色屋頂的游泳池
   schoolBlock(s, 50, 74, -96, -52, 11, { wall: '#f2f2ee', trim: '#d9dcdf' });
   B(s, '#eef2f0', 16.4, 7, 51.4, 84.4, 0, -87.7); B(s, '#7fc7a0', 17.2, .5, 52, 84.4, 7, -87.7);
   for (let v = -110; v < -64; v += 6) B(s, '#e9efe9', 17.4, .6, .4, 84.4, 7.3, v);
   // 校園周邊樹列與師生
-  for (let u = -60; u <= 46; u += 9) tree(s, u, -33, 1.2, u % 2 ? 0 : 2);
+  for (let u = -60; u <= 46; u += 9) tree(s, u, -36.5, 1.2, u % 2 ? 0 : 2);
   for (let v = -18; v <= 70; v += 11) tree(s, -132, v, 1.2, 0);
   for (const [u, v, c] of [[-4, 12, '#ff7a59'], [10, 6, '#4aa8e8'], [18, 22, '#ffcf4a'], [-70, -10, '#3fae6a'], [-55, 40, '#ff9fb2'], [-86, 60, '#4aa8e8'], [-110, 4, '#ff7a59'], [-104, 14, '#ffcf4a'], [116, 13, '#2d5c8a']]) person(s, u, v, c);
   bake(g);
