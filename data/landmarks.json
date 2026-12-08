@@ -394,14 +394,37 @@
 "id": "fuxing",
 "cat": "campus",
 "model": "school",
-"clear": 42,
+"clear": 48,
 "clearBld": true,
 "name": "屏東市復興國小",
 "en": "Fuxing Elementary School",
 "emoji": "🏫",
-"lat": 22.6597,
-"lon": 120.48595,
-"desc": "位在屏東市復興路 376 號的國民小學，校園裡有操場、大樹和遊戲場，是附近孩子們每天上學的地方。",
-"descEn": "An elementary school at No. 376 Fuxing Road, with a sports field, big trees and a playground."
+"lat": 22.659731,
+"lon": 120.486075,
+"desc": "位在屏東市復興路 376 號的國民小學。四棟校舍圍出鋪著草地與大樹的中庭，南棟和東棟屋頂鋪滿太陽能板，西南角是非營利幼兒園；西側有 PU 跑道操場和籃球場，東北角還有游泳池。",
+"descEn": "An elementary school at No. 376 Fuxing Road. Four classroom blocks frame a leafy courtyard, with solar panels covering the roofs and a public kindergarten in the southwest corner; there is a running track and basketball courts to the west and a swimming pool to the northeast.",
+"rotY": 0,
+"clearPath": [
+[
+22.659783,
+120.485007
+],
+[
+22.659659,
+120.485356
+],
+[
+22.659618,
+120.486246
+],
+[
+22.659596,
+120.486891
+],
+[
+22.660328,
+120.48707
+]
+]
 }
 ]
