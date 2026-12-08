@@ -216,26 +216,62 @@
 "clear": 6,
 "clearPath": [
 [
-22.665952,
-120.484296
+22.665909,
+120.48327
 ],
 [
-22.66498,
-120.48359
+22.665866,
+120.483184
 ],
 [
-22.665117,
-120.484783
+22.665756,
+120.483171
+],
+[
+22.665617,
+120.483263
+],
+[
+22.665452,
+120.483403
+],
+[
+22.66524,
+120.483494
+],
+[
+22.665012,
+120.483571
+],
+[
+22.664796,
+120.483675
+],
+[
+22.664614,
+120.483803
+],
+[
+22.664458,
+120.483983
+],
+[
+22.664319,
+120.484219
+],
+[
+22.664214,
+120.48448
 ]
 ],
 "rotY": 0,
-"name": "萬年溪景觀橋",
+"name": "萬年溪景觀橋（牛軛橋）",
 "en": "Wannian Creek Landscape Bridge",
 "emoji": "🌉",
 "lat": 22.66498,
 "lon": 120.48359,
-"desc": "2013 年底啟用的人行與單車景觀橋，全長約 254.7 公尺、寬 2 到 8 公尺，一口氣跨過自由路、萬年溪和自立路，把忠烈祠旁的勞工公園和萬年公園連在一起。矩形鋼骨主樑以弧形跨越溪面，俯瞰像「牛車掛」，也像一對牛角或展開的翅膀；晚上橋腹與頂棚會亮起彩色光雕。",
-"descEn": "A pedestrian and cycling bridge opened in late 2013: about 254.7 m long and 2–8 m wide, it crosses Ziyou Road, Wannian Creek and Zili Road to link Labor Park (beside the Martyrs' Shrine) with Wannian Park. Its curved rectangular steel girders look like an ox-cart yoke, a pair of horns or spread wings from above, and its underside and canopy glow with coloured lights at night."
+"desc": "2013 年底啟用的人行與單車景觀橋，全長約 254.7 公尺、寬 2 到 8 公尺。彎曲的橋身從勞工公園繞出，一口氣跨過自由路、萬年溪和自立路，緩緩落進萬年公園。溪的上方立著兩片白色網格編織的梭形頂棚，一高一低像展開的雙翼，俯瞰則像牛車掛（牛軛）或一對牛角；晚上橋腹與頂棚會亮起彩色光雕。",
+"descEn": "A pedestrian and cycling bridge opened in late 2013, about 254.7 m long and 2–8 m wide. Its curving deck sweeps out of Labor Park, crosses Ziyou Road, Wannian Creek and Zili Road, then glides down into Wannian Park. Above the creek sit two white lattice canopies shaped like spread wings; from above the bridge looks like an ox-cart yoke or a pair of horns, and it glows with coloured lights at night."
 },
 {
 "id": "theater",

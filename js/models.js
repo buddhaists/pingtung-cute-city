@@ -698,11 +698,6 @@ function slab(g, c, a, b, w, t) {
   m.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, h), 'YZX');
   return m;
 }
-// 依 Google 地圖定位（22.66498, 120.48359：自由路與建國路口東北側、萬年溪正上方）與報導資料：
-// 全長約 254.7 m、寬 2～8 m；矩形鋼骨主樑以弧形跨越萬年溪，上覆漸變橋面板與造型頂棚；
-// 俯瞰像「牛車掛」、一對牛角或展開的雙翼。橋頭（最寬、最高）在溪上，兩翼往東北張開：
-// 北翼跨過自由路落在勞工公園，南翼跨過自立路落在萬年公園。
-// 本地座標：x 沿萬年溪往東北（方位約 62°），z 往東南（溪 → 自立路 → 萬年公園），單位公尺
 // 把群組內同材質的網格合併成一個（零件很多的模型用，減少繪製次數）；有貼圖的招牌不合併
 function bake(root) {
   root.updateMatrixWorld(true);
@@ -724,97 +719,129 @@ function luanTree(g, x, z, s = 1, k = 0) { // 溪畔的台灣欒樹：金黃花�
   add(g, ICO, ['#e9b949', '#d9783f', '#c9a54a'][k % 3], x, 4.6 * s, z, 2.8 * s, 2.4 * s, 2.8 * s);
   add(g, ICO, '#6aa84f', x + .8 * s, 3.9 * s, z - .5 * s, 1.8 * s, 1.5 * s, 1.8 * s);
 }
+function willow(g, x, z, s = 1) { // 垂柳
+  C(g, '#7a5a3e', .3 * s, 3.6 * s, x, 0, z, 6);
+  add(g, ICO, '#9cc96b', x, 4.6 * s, z, 2.4 * s, 1.6 * s, 2.4 * s);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2; C(g, '#a9d27a', .38 * s, 3 * s, x + Math.cos(a) * 1.9 * s, 1.6 * s, z + Math.sin(a) * 1.9 * s, 5); }
+}
+// 梭形網格羽翼：中心 c、平面方向角 yaw、仰角 pitch；長 L、寬 W、厚 T
+const WING_SKIN = new THREE.MeshLambertMaterial({ color: '#f3f5f7', transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
+const WING_NET = new THREE.MeshLambertMaterial({ color: '#ffffff', wireframe: true });
+const WING_GEO = new THREE.SphereGeometry(1, 28, 12);
+const RING = new THREE.TorusGeometry(1, .06, 4, 24);
+function wing(g, c, yaw, pitch, L, W, T) {
+  const w = sub(g, c[0], c[1], c[2], yaw), q = sub(w); q.rotation.z = pitch;
+  add(q, WING_GEO, WING_SKIN, 0, 0, 0, L / 2, T / 2, W / 2);
+  add(q, WING_GEO, WING_NET, 0, 0, 0, L / 2 + .05, T / 2 + .05, W / 2 + .05);
+  for (let i = -3; i <= 3; i++) { // 橫向肋環
+    const x = i / 4 * L / 2, r = Math.sqrt(1 - (x / (L / 2)) ** 2);
+    add(q, RING, '#ffffff', x, 0, 0, W / 2 * r, T / 2 * r, 1, PI / 2);
+  }
+  add(q, BOXC, '#ffffff', 0, -T / 2 + .15, 0, L * .82, .3, .4); // 底部主骨
+  add(q, BOXC, SHARED.ledBlue, 0, T / 2 - .1, 0, L * .7, .12, .25); // 頂部光帶
+  return q;
+}
+// 依 Google 地圖定位（22.66498, 120.48359）與實景照片、空拍照重建：
+// 一條連續彎曲的橋面（全長約 255 m、寬約 3～8 m）。西端從勞工公園白色大樓（勞動暨青年發展處）
+// 西南側繞出，斜跨自由路與萬年溪，再越過自立路，彎進萬年公園以長緩坡落地；
+// 溪的上方立著兩片白色網格編織的梭形「羽翼」頂棚（一片高高上翹、一片較平），俯瞰像牛軛／一對牛角。
+// 橋腹是銀灰色縱向分條的船殼狀，橋面紅褐色鋪面、白色欄杆，橋墩為成束斜張的白色細柱。
+// 本地座標：x 沿萬年溪往東北（方位約 62°），z 往東南（溪 → 自立路 → 萬年公園），單位公尺；
+// 溪心約 z = -4，自由路 z ≈ -40～-18，自立路 z ≈ 15～28
 function yokebridge(g) {
   const s = sub(g, 0, 0, 0, .4964); // 本地 x 轉到萬年溪下游方向
-  const H = 7.4; // 橋頭橋面高（自由路需淨高）
-  const ease = u => u * u * (3 - 2 * u);
-  const bz = (C, E, t) => [2 * (1 - t) * t * C[0] + t * t * E[0], 2 * (1 - t) * t * C[1] + t * t * E[1]];
-  const ARMS = [
-    { C: [33, -56], E: [110, -58], out: -1, road: [-40, -18] }, // 北翼 → 勞工公園（外側朝西北）
-    { C: [33, 42], E: [110, 42], out: 1, road: [14, 30] }, // 南翼 → 萬年公園（外側朝東南）
-  ];
-  const hAt = t => (t < .5 ? H : H * ease((1 - t) / .5)) + .9 * (1 - t) * (1 - t); // 往溪上拱起
-  const wAt = t => 2 + 6 * Math.pow(1 - t, 1.4); // 漸變橋面：橋頭 8 m → 端點 2 m
-  const N = 40, foot = [];
-  for (const arm of ARMS) {
-    const at = (t, o = 0, y = 0) => { // 沿橋臂 t、橫向偏移 o（正值朝外側）、垂直偏移 y
-      const p = bz(arm.C, arm.E, t), q = bz(arm.C, arm.E, Math.min(1, t + .003)), r = bz(arm.C, arm.E, Math.max(0, t - .003));
-      const dx = q[0] - r[0], dz = q[1] - r[1], n = Math.hypot(dx, dz) || 1;
-      let nx = -dz / n, nz = dx / n; if (nz * arm.out < 0) { nx = -nx; nz = -nz; }
-      return [p[0] + nx * o, hAt(t) + y, p[1] + nz * o];
-    };
-    for (let i = 0; i < N; i++) {
-      const t0 = i / N, t1 = (i + 1) / N, w = wAt((t0 + t1) / 2);
-      foot.push(at(t0));
-      slab(s, '#e6e9ec', at(t0, 0, -1.1), at(t1, 0, -1.1), 1.6, 1.4); // 矩形鋼骨主樑（銀白）
-      slab(s, SHARED.ledPink, at(t0, 0, -1.85), at(t1, 0, -1.85), .9, .1); // 橋腹光雕
-      slab(s, '#f4f5f2', at(t0, 0, -.2), at(t1, 0, -.2), w, .4); // 漸變橋面板
-      slab(s, '#c9cfcf', at(t0, 0, .02), at(t1, 0, .02), Math.max(1, w - 1.2), .06); // 中央鋪面
-      for (const k of [-1, 1]) {
-        const o = k * (w / 2 - .1);
-        slab(s, '#ffffff', at(t0, o, 1.2), at(t1, o, 1.2), .16, .16); // 扶手
-        slab(s, '#bfe3f0', at(t0, o, .6), at(t1, o, .6), .06, .9); // 玻璃欄杆
-        const p = at(t0, o); B(s, '#ffffff', .14, 1.25, .14, p[0], p[1], p[2]);
-      }
-      // 造型頂棚：外側一排向外上方張開的白色肋條，越往端點越短，像展開的羽翼
-      if (t0 < .56) {
-        const rise = 5.2 * (1 - t0 / .6) + .6, lean = 2.2 * (1 - t0 / .6);
-        const a0 = at(t0, -w / 2 + .3, 1.2), b0 = at(t0, w / 2 + lean, rise + 1.2);
-        slab(s, '#ffffff', a0, b0, .35, .35);
-        if (i % 2 === 0) { const c0 = at(t0, w / 2 + lean * .4, 0); slab(s, '#f0f0ee', c0, b0, .25, .25); }
-        const r1 = 5.2 * (1 - t1 / .6) + .6, l1 = 2.2 * (1 - t1 / .6), w1 = wAt(t1);
-        if (t1 < .56) {
-          slab(s, '#ffffff', b0, at(t1, w1 / 2 + l1, r1 + 1.2), .45, .3); // 頂棚外緣
-          slab(s, SHARED.ledBlue, at(t0, w / 2 + lean, rise + .95), at(t1, w1 / 2 + l1, r1 + .95), .2, .12);
-          slab(s, '#f7f7f4', at(t0, 0, rise * .55 + 1.6), at(t1, 0, r1 * .55 + 1.6), w * .8, .12); // 頂棚板
-        }
-      }
-      // 橋墩：避開萬年溪與道路
-      const p = at(t0), h = p[1];
-      if (i % 3 === 1 && h > 1.6 && Math.abs(p[2]) > 9 && !(p[2] > arm.road[0] && p[2] < arm.road[1])) {
-        C(s, '#e3e6e8', .55, h - 1.8, p[0], 0, p[2], 10);
-        B(s, '#d7dadc', 2.2, .5, 1.2, p[0], h - 2.3, p[2]);
-      }
-      if (i % 6 === 3) { const q = at(t0, -(w / 2 + .1)); C(s, '#4a4f58', .1, 3, q[0], q[1], q[2], 6); S(s, SHARED.bulb, .38, q[0], q[1] + 3.2, q[2]); }
+  const P = [[20, -106], [10, -106], [3, -96], [4, -78], [8, -55], [5, -30], [0, -4], [-2, 22], [0, 46], [8, 70], [22, 95], [40, 118]];
+  const curve = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const L = curve.getLength();
+  const uOf = ([x, z]) => { let bu = 0, bd = 1e9; for (let i = 0; i <= 400; i++) { const p = curve.getPointAt(i / 400), d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; bu = i / 400; } } return bu; };
+  const uW = uOf([8, -55]), uC = uOf([0, -4]), uE = uOf([0, 46]);
+  const H = 7.6, ease = v => v * v * (3 - 2 * v);
+  const hAt = u => (u < uW ? H * ease(u / uW) : u > uE ? H * ease((1 - u) / (1 - uE)) : H) + .9 * Math.exp(-(((u - uC) / .12) ** 2)); // 溪上微拱
+  const wAt = u => 3.4 + 4.6 * Math.exp(-(((u - uC) / .16) ** 2)); // 溪上最寬約 8 m
+  const at = (u, o = 0, y = 0) => { // 沿橋 u（0 西端 → 1 東端）、橫向偏移 o（正值朝橋的右側）、垂直偏移 y
+    const p = curve.getPointAt(u), t = curve.getTangentAt(u);
+    return [p.x - t.z * o, hAt(u) + y, p.z + t.x * o];
+  };
+  const ROAD = z => (z > -41 && z < -17) || (z > -12 && z < 4) || (z > 14 && z < 29); // 自由路、萬年溪、自立路
+  const N = 72, foot = [];
+  for (let i = 0; i < N; i++) {
+    const u0 = i / N, u1 = (i + 1) / N, w = wAt((u0 + u1) / 2);
+    foot.push(at(u0));
+    slab(s, '#f2f0ec', at(u0, 0, -.2), at(u1, 0, -.2), w, .4); // 橋面板
+    slab(s, '#c4876f', at(u0, 0, .02), at(u1, 0, .02), w - .9, .06); // 紅褐色鋪面
+    slab(s, '#d3d7da', at(u0, 0, -.7), at(u1, 0, -.7), w * .92, .6); // 船殼狀橋腹（三層收窄）
+    slab(s, '#c4c9cd', at(u0, 0, -1.2), at(u1, 0, -1.2), w * .7, .5);
+    slab(s, '#b8bdc2', at(u0, 0, -1.6), at(u1, 0, -1.6), w * .42, .4);
+    slab(s, SHARED.ledPink, at(u0, 0, -1.83), at(u1, 0, -1.83), w * .3, .08); // 橋腹光雕
+    for (const k of [-1, 1]) {
+      const o = k * (w / 2 - .12);
+      slab(s, '#ffffff', at(u0, o, 1.15), at(u1, o, 1.15), .14, .14); // 扶手
+      slab(s, '#e4eaed', at(u0, o, .55), at(u1, o, .55), .05, .85); // 網狀欄杆
+      const p = at(u0, o); B(s, '#ffffff', .12, 1.2, .12, p[0], p[1], p[2]);
     }
-    // 落地端小廣場（在公園裡）
-    const e = at(1), d = [e[0] + 6, e[2]];
-    C(s, '#d9cfbf', 7, .22, d[0], 0, d[1], 18);
-    flowers(s, d[0] - 2, d[1] - 6, 5, 1.6, 8); flowers(s, d[0] - 2, d[1] + 4.6, 5, 1.6, 8);
-    tree(s, d[0] + 8, d[1] - 6, 1.3, 0); tree(s, d[0] + 9, d[1] + 5, 1.2, 2); tree(s, d[0] + 3, d[1] + arm.out * 10, 1.1, 0);
-    // 橋上行人與牽單車的人
-    for (const [t, o, c, bike] of [[.15, -1.6, '#e9a23b'], [.32, .9, '#2d5c8a', true], [.62, -.4, '#ff9fb2'], [.78, .3, '#3f8f6b', true]]) {
-      const p = at(t, o), q = at(Math.min(1, t + .01), o);
-      const r = sub(s, p[0], p[1], p[2], Math.atan2(-(q[2] - p[2]), q[0] - p[0]));
-      if (bike) {
-        for (const x of [-.65, .65]) add(r, SPH, '#333a40', x, .45, -.7, .45, .45, .07);
-        B(r, '#e2574c', 1.3, .12, .12, 0, .62, -.7); B(r, '#e2574c', .12, .5, .12, -.15, .6, -.7);
-      }
-      C(r, c, .45, 1.3, 0, 0, 0, 8); S(r, '#f6d3b3', .42, 0, 1.65, 0);
+    if (i % 4 === 2) { // 路燈（橋的左側）
+      const q = at(u0, -(w / 2 + .05)); C(s, '#eef0f2', .09, 3.6, q[0], q[1], q[2], 6);
+      B(s, '#eef0f2', .9, .12, .2, q[0], q[1] + 3.6, q[2]); S(s, SHARED.bulb, .3, q[0], q[1] + 3.5, q[2]);
+    }
+    // 成束斜張的白色細柱（避開道路與溪面）
+    const p = at(u0), h = p[1];
+    if (i % 6 === 3 && h > 2 && !ROAD(p[2])) {
+      const t = curve.getTangentAt(u0);
+      for (const k of [-1, 0, 1]) slab(s, '#f4f5f6', [p[0] + t.x * k * 1.8 - t.z * k * .8, 0, p[2] + t.z * k * 1.8 + t.x * k * .8], [p[0], h - 1.7, p[2]], .45, .45);
     }
   }
-  // 橋頭：萬年溪正上方最寬的觀景平台
-  add(s, CYL(28), '#f4f5f2', -2, H + .7, 0, 6, .4, 5.2);
-  add(s, CYL(28), '#e6e9ec', -2, H - .6, 0, 4.4, 1.3, 3.6);
-  add(s, CYL(28), SHARED.ledPink, -2, H - .7, 0, 3.8, .1, 3);
-  for (let i = 0; i < 18; i++) {
-    const a = PI * .35 + i / 17 * PI * 1.3, x = -2 + Math.cos(a) * 5.9, z = Math.sin(a) * 5.1;
-    B(s, '#ffffff', .14, 1.25, .14, x, H + 1.1, z);
-    if (i < 17) { const a2 = PI * .35 + (i + 1) / 17 * PI * 1.3; slab(s, '#ffffff', [x, H + 2.3, z], [-2 + Math.cos(a2) * 5.9, H + 2.3, Math.sin(a2) * 5.1], .16, .16); }
+  // 溪岸兩側的主墩束（照片中在溪岸與路邊）
+  for (const z of [-14.5, 6.5]) {
+    const u = uOf([z < 0 ? 1.5 : -1, z]), p = at(u);
+    for (const [dx, dz] of [[-2.2, -1], [2.2, -1], [-1.2, 1.6], [1.2, 1.6]]) slab(s, '#f4f5f6', [p[0] + dx, 0, p[2] + dz], [p[0] + dx * .25, p[1] - 1.7, p[2] + dz * .25], .5, .5);
   }
-  for (const z of [-12, 6]) { C(s, '#e3e6e8', .7, H - 1.8, 3, 0, z, 10); } // 溪岸兩側主墩
-  foot.push([-2, H, 0]);
-  // 萬年溪兩岸的欒樹與綠帶（避開橋身）
-  const clear = (x, z) => foot.every(p => Math.hypot(p[0] - x, p[2] - z) > 8);
+  // 兩片網格羽翼頂棚：西側一片高高上翹（指向勞工公園大樓），東側一片較平（沿溪往東北）
+  {
+    const y = hAt(uC);
+    const a = wing(s, [5.5, y + 9.5, -16.6], 1.16, .4, 30, 7.5, 3.4); // 往西北（自由路上方）上翹
+    const b = wing(s, [-1.5, y + 6, 11.9], -1.671, .12, 26, 6.5, 2.8); // 往東南（自立路方向）較平
+    // V 形斜撐：從橋面兩側撐到羽翼底部
+    const strut = (q, xs) => { g.updateMatrixWorld(true);
+      for (const x of xs) { const v = q.localToWorld(new THREE.Vector3(x, -1.2, 0)); s.worldToLocal(v);
+        const base = at(uOf([v.x, v.z]));
+        for (const k of [-1, 1]) slab(s, '#f4f5f6', [base[0] + k * 1.3, base[1], base[2] + k * .6], [v.x, v.y, v.z], .35, .35); } };
+    strut(a, [-6, 4]); strut(b, [-5, 5]);
+  }
+  // 兩端落地：西端在勞工公園大樓前廣場，東端在萬年公園
+  add(s, BOX, '#ddd6c8', 30, 0, -57, 64, .14, 32); // 大樓前廣場鋪面
+  { const e = at(1), t = curve.getTangentAt(1); C(s, '#d9cfbf', 6, .2, e[0] + t.x * 5, 0, e[2] + t.z * 5, 18); }
+  { const e = at(0), t = curve.getTangentAt(0); C(s, '#d9cfbf', 5, .2, e[0] - t.x * 4, 0, e[2] - t.z * 4, 18);
+    sign(s, '萬年溪景觀橋', 7, 1.4, e[0] - t.x * 9, 2.3, e[2] - t.z * 9, '#ffffff', '#3a6ea5', Math.atan2(-t.x, -t.z));
+  }
+  // 萬年公園：彎曲步道、白藍色球形雕塑、草坡上的樹
+  for (let i = 0; i < 14; i++) { const a0 = -.3 + i * .16, a1 = a0 + .16, cx = 40, cz = 66, r = 26;
+    slab(s, '#e3dccd', [cx + Math.cos(a0) * r, .02, cz + Math.sin(a0) * r * .7], [cx + Math.cos(a1) * r, .02, cz + Math.sin(a1) * r * .7], 2.2, .08); }
+  S(s, '#ffffff', 1.8, -12, 1.9, 42); add(s, CYL(20), '#4aa3e0', -12, 1.6, 42, 1.85, .5, 1.85); C(s, '#d8d2c6', 1.2, .3, -12, 0, 42, 12);
+  for (const [x, z, sc, ty] of [[30, 40, 1.3, 0], [55, 52, 1.5, 0], [62, 80, 1.4, 2], [45, 100, 1.2, 0], [10, 60, 1.2, 2], [70, 110, 1.4, 0], [-5, 82, 1.1, 0]]) tree(s, x, z, sc, ty);
+  // 勞工公園側的紅瓦六角涼亭
+  { const x = -24, z = -64; C(s, '#d8d2c6', 3.4, .5, x, 0, z, 6);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; C(s, '#b33a2c', .2, 3, x + Math.cos(a) * 2.6, .5, z + Math.sin(a) * 2.6, 6); }
+    K(s, '#c2452d', 4.2, 2, x, 3.5, z, 6); S(s, '#f6c445', .35, x, 5.6, z); }
+  // 萬年溪：水岸綠帶、護欄、垂柳與欒樹（避開橋身）
+  for (const z of [-10.2, 2.2]) B(s, '#5e9e4c', 150, .3, 2, 45, 0, z); // 水邊植被
+  for (const z of [-12.2, 4.2]) for (let x = -28; x < 120; x += 4) { B(s, '#e9e6df', .25, 1, .25, x, 0, z); B(s, '#e9e6df', 4, .14, .14, x + 2, .95, z); }
+  const clear = (x, z) => foot.every(p => Math.hypot(p[0] - x, p[2] - z) > 7) && Math.hypot(x - 2, z + 2) > 20;
   let k = 0;
-  for (let x = -10; x <= 150; x += 9) for (const z of [-13, 6]) { // 溪中心約在 z = -4
+  for (let x = -24; x <= 140; x += 8) for (const z of [-15, 7.5]) {
     const xx = x + (k % 3) * 1.5;
-    if (clear(xx, z)) luanTree(s, xx, z, 1 + (k % 4) * .08, k);
+    if (clear(xx, z)) (k % 3 === 1 ? willow : luanTree)(s, xx, z, 1 + (k % 4) * .08, k);
     k++;
   }
-  // 勞工公園入口招牌（北翼端）
-  { const e = bz(ARMS[0].C, ARMS[0].E, 1); sign(s, '萬年溪景觀橋', 8, 1.5, e[0] + 15, 2.4, e[1], '#ffffff', '#3a6ea5', PI / 2);
-    for (const k2 of [-1, 1]) B(s, '#9aa3ab', .35, 2.4, .35, e[0] + 15, 0, e[1] + k2 * 3.4); }
+  // 橋上的行人與騎單車的人
+  for (const [u, o, c, bike] of [[.2, -1, '#e9a23b'], [.38, 1, '#2d5c8a', true], [.47, -1.8, '#ff9fb2'], [.5, -1.2, '#7a5cc2'], [.66, .9, '#3f8f6b', true], [.83, -.6, '#c2452d']]) {
+    const p = at(u, o), t = curve.getTangentAt(u);
+    const r = sub(s, p[0], p[1], p[2], Math.atan2(-t.z, t.x));
+    if (bike) {
+      for (const x of [-.65, .65]) add(r, SPH, '#333a40', x, .45, 0, .45, .45, .07);
+      B(r, '#e2574c', 1.3, .12, .12, 0, .62, 0); B(r, '#e2574c', .12, .5, .12, -.15, .6, 0);
+      C(r, c, .38, 1, -.15, 1.05, 0, 8); S(r, '#f6d3b3', .36, -.15, 2.35, 0);
+    } else { C(r, c, .45, 1.3, 0, 0, 0, 8); S(r, '#f6d3b3', .42, 0, 1.65, 0); }
+  }
   bake(g);
 }
 
