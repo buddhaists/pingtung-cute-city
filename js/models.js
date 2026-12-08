@@ -963,3 +963,61 @@ export function makeBus() {
   sign(g, '屏東觀光巴士', 5, .9, 0, 4.6, 0, '#ffffff', '#2f8a5a');
   return g;
 }
+
+// ---------------- 地區車流（高屏大橋）與台鐵自強號 ----------------
+// 把一組零件合成單一網格（以頂點顏色上色），大量車輛時每台只占一次繪製
+const VCOL = new THREE.MeshLambertMaterial({ vertexColors: true });
+function solid(g) {
+  g.updateMatrixWorld(true);
+  const list = [];
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+    const c = o.material.color || new THREE.Color('#ffffff'), n = geo.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); list.push(geo);
+  });
+  const m = new THREE.Mesh(mergeGeometries(list), VCOL); m.castShadow = true;
+  for (const geo of list) geo.dispose();
+  return m;
+}
+// kind：car 小客車、truck 貨車、coach 客運；車頭朝本地 +x
+export function makeRegionVehicle(kind, color) {
+  const g = new THREE.Group();
+  const wheels = xs => { for (const x of xs) for (const z of [-1.05, 1.05]) B(g, '#2b2e33', .9, .8, .3, x, 0, z); };
+  if (kind === 'truck') {
+    B(g, '#e9e5dc', 6.4, 2.7, 2.4, -1.2, .7, 0); B(g, color, 6.5, .3, 2.45, -1.2, 1.2, 0); // 貨櫃與色帶
+    B(g, color, 2.3, 2.3, 2.3, 3.2, .6, 0); B(g, '#cfe8f6', .12, .9, 2, 4.36, 1.7, 0); // 車頭與擋風玻璃
+    B(g, '#4a4f55', 8.6, .35, 2, -.1, .4, 0); wheels([-3.4, -2.3, 3.2]);
+  } else if (kind === 'coach') {
+    B(g, '#f5f6f3', 11.6, 2.6, 2.5, 0, .6, 0); B(g, '#2c3a4a', 10.6, .9, 2.54, -.3, 1.9, 0); // 車身與車窗帶
+    B(g, color, 11.7, .35, 2.55, 0, 1.05, 0); B(g, '#2c3a4a', .1, 1.4, 2.2, 5.82, 1.5, 0); B(g, '#e6e8e6', 11.2, .25, 2.2, 0, 3.2, 0);
+    wheels([-3.8, 3.8]);
+  } else {
+    B(g, color, 4.2, 1.2, 2.1, 0, .35, 0); B(g, '#eaf4fb', 2.4, 1, 1.9, -.2, 1.5, 0);
+    wheels([-1.3, 1.3]);
+  }
+  return solid(g);
+}
+// 台鐵 EMU3000 新自強號：白色車身、黑色車窗帶、紅色側飾條；type：head 車頭朝 +x、tail 車頭朝 -x、mid 中間車
+export function makeTrainCar(type, pantograph = false) {
+  const g = new THREE.Group(), L = 20, f = type === 'tail' ? -1 : 1, nose = type !== 'mid';
+  const body = nose ? L - 3.4 : L, bx = nose ? -1.7 * f : 0;
+  B(g, '#3f444a', L - 1.4, .55, 2.7, 0, .35, 0); // 車底
+  for (const x of [-6.6, 6.6]) B(g, '#25282c', 2.8, .6, 2.6, x, 0, 0); // 轉向架
+  B(g, '#f4f5f2', body, 3, 3.1, bx, .9, 0); // 車身
+  B(g, '#1f2328', body - .8, .95, 3.14, bx, 2.15, 0); // 車窗帶
+  B(g, '#d6342c', body - .2, .22, 3.14, bx, 1.5, 0); // 紅色側飾條
+  B(g, '#d8dbde', body - .4, .3, 2.6, bx, 3.9, 0); // 車頂
+  for (const k of [-1, 1]) for (const x of [-L / 2 + 2.6, L / 2 - 2.6]) if (!nose || x * f < 0) B(g, '#c9ccd0', 1.3, 2.2, .05, x, 1, k * 1.58); // 車門
+  if (nose) { // 流線形車頭
+    const nx = f * (L / 2 - 1.7);
+    B(g, '#f4f5f2', 3.4, 1.9, 3.1, nx, .9, 0);
+    add(g, BOXC, '#1f2328', nx + f * .1, 3.2, 0, 3.7, .25, 3.0, 0, 0, -f * .62); // 斜擋風玻璃
+    add(g, BOXC, '#f4f5f2', nx + f * 1.1, 2.6, 0, 1.6, .5, 3.08, 0, 0, -f * .62);
+    for (const k of [-1, 1]) S(g, '#fff3c0', .22, f * (L / 2 - .05), 1.5, k * 1.05);
+    B(g, '#d6342c', .1, .3, 2.9, f * (L / 2), 1.2, 0);
+  }
+  if (pantograph) { beam(g, '#5b6066', [-1.5, 4.05, 0], [0, 5.2, 0], .12); beam(g, '#5b6066', [0, 5.2, 0], [1.2, 4.05, 0], .12); B(g, '#5b6066', .2, .1, 2, 0, 5.2, 0); }
+  return solid(g);
+}

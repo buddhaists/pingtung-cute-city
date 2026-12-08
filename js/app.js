@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildLandmark, buildAnimal, makeCar, makeBus, SHARED, BOX, GABLE, PYR } from './models.js';
+import { buildLandmark, buildAnimal, makeCar, makeBus, makeRegionVehicle, makeTrainCar, SHARED, BOX, GABLE, PYR } from './models.js';
 
 const $ = s => document.querySelector(s);
 const store = {
@@ -34,7 +34,7 @@ const T = {
     shareOk: '🔗 已複製這個景點的連結', shareNo: '🔗 請從網址列複製連結', shareFirst: '先點一個景點，再分享視角',
     postTitle: '📸 屏東明信片', postHint: '在圖片上按右鍵（手機長按）即可儲存。', postGreet: '來自屏東的問候',
     certTitle: '🏆 屏東市集章達人', certText: () => `恭喜集滿 ${LMS.length} 枚屏東市景點章！`,
-    busOn: '🚌 觀光巴士出發！從屏東車站繞一圈', tourOn: '🎬 自動導覽開始（點地圖可停止）', followCar: '🚗 跟著這台車（拖曳地圖可取消）',
+    busOn: '🚌 觀光巴士出發！從屏東車站繞一圈', tourOn: '🎬 自動導覽開始（點地圖可停止）', followCar: '🚗 跟著這台車（拖曳地圖可取消）', followTrain: '🚆 跟著自強號往屏東（拖曳地圖可取消）',
     wxOff: '☀️ 屏東市',
   },
   en: {
@@ -51,7 +51,7 @@ const T = {
     shareOk: '🔗 Link copied', shareNo: '🔗 Copy the link from the address bar', shareFirst: 'Pick a spot first, then share',
     postTitle: '📸 Pingtung Postcard', postHint: 'Right-click (or long-press) the image to save it.', postGreet: 'Greetings from Pingtung',
     certTitle: '🏆 Pingtung Stamp Master', certText: () => `You collected all ${LMS.length} Pingtung City stamps!`,
-    busOn: '🚌 The tour bus departs from Pingtung Station', tourOn: '🎬 Auto tour (click the map to stop)', followCar: '🚗 Following this car (drag to stop)',
+    busOn: '🚌 The tour bus departs from Pingtung Station', tourOn: '🎬 Auto tour (click the map to stop)', followCar: '🚗 Following this car (drag to stop)', followTrain: '🚆 Riding along with the Tze-Chiang express to Pingtung (drag to stop)',
     wxOff: '☀️ Pingtung',
   },
 };
@@ -201,7 +201,7 @@ function drape(list, yOff, maxSeg = 110) {
   for (const [src, w, fy, crossW] of list) {
     const h = w / 2, cw = (crossW ?? w) / 2;
     // 橫斷面取最高點：寬河床與水道用同一個高度，水道才不會被河床蓋住
-    const Hc = (x, z, ux, uz) => { if (fy != null) return fy; let m = -1e9; for (let k = -2; k <= 2; k++) m = Math.max(m, heightAt(x + ux * k / 2 * cw, z + uz * k / 2 * cw)); return m + yOff; };
+    const Hc = (x, z, ux, uz) => { if (typeof fy === 'function') return fy(x, z); if (fy != null) return fy; let m = -1e9; for (let k = -2; k <= 2; k++) m = Math.max(m, heightAt(x + ux * k / 2 * cw, z + uz * k / 2 * cw)); return m + yOff; };
     const pts = [];
     for (let i = 0; i < src.length - 2; i += 2) {
       const x1 = src[i], z1 = src[i + 1], x2 = src[i + 2], z2 = src[i + 3];
@@ -244,6 +244,49 @@ function outsideRuns(fl, m = 60) { // 切掉落在城市模型範圍裡的段落
 const lenOf = fl => { let L = 0; for (let i = 0; i < fl.length - 2; i += 2) L += Math.hypot(fl[i + 2] - fl[i], fl[i + 3] - fl[i + 1]); return L; };
 const maxH = fl => { let m = -1e9; for (let i = 0; i < fl.length; i += 2) m = Math.max(m, heightAt(fl[i], fl[i + 1])); return m; };
 const BOXC = new THREE.BoxGeometry(1, 1, 1);
+// 點到折線最近處：沿線距離 d、橫向距離 dist、全長 L
+function nearOnLine(fl, x, z) {
+  let acc = 0, best = { d: 0, dist: 1e18, L: 0 };
+  for (let i = 0; i < fl.length - 2; i += 2) {
+    const x1 = fl[i], z1 = fl[i + 1], dx = fl[i + 2] - x1, dz = fl[i + 3] - z1, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2);
+    const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / L2)), ex = x1 + dx * t - x, ez = z1 + dz * t - z, dd = Math.hypot(ex, ez);
+    if (dd < best.dist) best = { d: acc + t * L, dist: dd };
+    acc += L;
+  }
+  best.L = acc; return best;
+}
+// 長橋：首尾相接的橋段合成一組、共用最高的橋面高度，只在整組兩端做引道坡，接回地面道路
+const DECKS = { road: [], rail: [] };
+function groupDecks(runs, yOff, ramp) {
+  // 端點與往外的方向；兩段要「端點相近、方向相接」才算同一座橋（排除對向車道或並行軌道的端點剛好靠在一起）
+  const ends = r => { const f = r.fl, n = f.length; return [[f[0], f[1], f[0] - f[2], f[1] - f[3]], [f[n - 2], f[n - 1], f[n - 2] - f[n - 4], f[n - 1] - f[n - 3]]]; };
+  const joins = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 30 && (p[2] * q[2] + p[3] * q[3]) / (Math.hypot(p[2], p[3]) * Math.hypot(q[2], q[3]) || 1) < -.5;
+  const touch = (r, p) => runs.some(o => o !== r && ends(o).some(q => joins(p, q)));
+  const gid = runs.map((_, i) => i), find = i => gid[i] === i ? i : (gid[i] = find(gid[i]));
+  runs.forEach((a, i) => runs.forEach((b, j) => { if (j > i && ends(a).some(p => ends(b).some(q => joins(p, q)))) gid[find(i)] = find(j); }));
+  const top = {}; runs.forEach((r, i) => { const g = find(i); top[g] = Math.max(top[g] ?? -1e9, r.base); });
+  runs.forEach((r, i) => {
+    const fy = top[find(i)], [a, b] = ends(r), freeA = !touch(r, a), freeB = !touch(r, b), L = lenOf(r.fl), R = Math.min(ramp, L / 2.2);
+    r.h = (x, z) => {
+      if (!freeA && !freeB) return fy;
+      const n = nearOnLine(r.fl, x, z); let k = 1;
+      if (freeA) k = Math.min(k, n.d / R); if (freeB) k = Math.min(k, (L - n.d) / R);
+      if (k >= 1) return fy;
+      const g = heightAt(x, z) + yOff, e = k * k * (3 - 2 * k);
+      return g + (fy - g) * e;
+    };
+  });
+}
+// 跑在某條路線上的車輛／列車高度：在所屬長橋上用橋面高度，否則貼地
+function routeY(kind, srcs, x, z, yOff) {
+  let best = null, bd = 1e18;
+  for (const d of DECKS[kind]) {
+    if (srcs && !srcs.has(d.src)) continue;
+    const n = nearOnLine(d.fl, x, z);
+    if (n.dist < d.w / 2 + 4 && n.dist < bd) { bd = n.dist; best = d; }
+  }
+  return best ? best.h(x, z) + (kind === 'rail' ? .3 : 0) : heightAt(x, z) + yOff;
+}
 const regMat = c => { const m = new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); return m; };
 {
   // 河川：河床＋水道
@@ -257,18 +300,21 @@ const regMat = c => { const m = new THREE.MeshLambertMaterial({ color: c, side: 
     let acc = 0;
     for (let i = 0; i < fl.length - 2; i += 2) {
       const x1 = fl[i], z1 = fl[i + 1], x2 = fl[i + 2], z2 = fl[i + 3], L = Math.hypot(x2 - x1, z2 - z1);
-      for (let s = (every - acc) % every; s < L; s += every) { const x = x1 + (x2 - x1) * s / L, z = z1 + (z2 - z1) * s / L; piers.push([x, z, heightAt(x, z) - 1, fy]); }
+      for (let s = (every - acc) % every; s < L; s += every) { const x = x1 + (x2 - x1) * s / L, z = z1 + (z2 - z1) * s / L; piers.push([x, z, heightAt(x, z) - 1, typeof fy === 'function' ? fy(x, z) : fy]); }
       acc = (acc + L) % every;
     }
   };
-  for (const [cl, br, fl] of TER.roads) for (const r of outsideRuns(fl, 40)) {
-    if (br && lenOf(r) > 300) { const fy = maxH(r) + 10; decks.push([r, RWID[cl], fy]); deckEdge.push([r, RWID[cl] + 2.5, fy - .6]); addPiers(r, fy); }
+  TER.roads.forEach(([cl, br, fl], src) => { for (const r of outsideRuns(fl, 40)) {
+    if (br && lenOf(r) > 300) DECKS.road.push({ fl: r, w: RWID[cl], base: maxH(r) + 10, src });
     else { edge.push([r, RWID[cl] + 3]); top.push([r, RWID[cl]]); }
-  }
-  for (const [br, fl] of TER.rails) for (const r of outsideRuns(fl, 40)) {
-    if (br && lenOf(r) > 300) { const fy = maxH(r) + 9; decks.push([r, 8, fy]); deckEdge.push([r, 9.5, fy - .6]); addPiers(r, fy, 45); rail.push([r, 3.2, fy + .3]); }
+  } });
+  TER.rails.forEach(([br, fl], src) => { for (const r of outsideRuns(fl, 40)) {
+    if (br && lenOf(r) > 300) DECKS.rail.push({ fl: r, w: 8, base: maxH(r) + 9, src });
     else rail.push([r, 5]);
-  }
+  } });
+  groupDecks(DECKS.road, 2, 200); groupDecks(DECKS.rail, 2.4, 260);
+  for (const d of DECKS.road) { decks.push([d.fl, d.w, d.h]); deckEdge.push([d.fl, d.w + 2.5, (x, z) => d.h(x, z) - .6]); addPiers(d.fl, d.h); }
+  for (const d of DECKS.rail) { decks.push([d.fl, 8, d.h]); deckEdge.push([d.fl, 9.5, (x, z) => d.h(x, z) - .6]); addPiers(d.fl, d.h, 45); rail.push([d.fl, 3.2, (x, z) => d.h(x, z) + .3]); }
   scene.add(new THREE.Mesh(drape(edge, 1.6), regMat('#cbbca1')), new THREE.Mesh(drape(top, 2), regMat('#fffaf1')));
   scene.add(new THREE.Mesh(drape(deckEdge, 0), regMat('#b9b2a6')), new THREE.Mesh(drape(decks, 0), regMat('#f4efe6')));
   scene.add(new THREE.Mesh(drape(rail, 2.4), regMat('#8d8378')));
@@ -548,6 +594,122 @@ bus.L = bus.cum[bus.cum.length - 1];
 bus.stops = MAP.busStops.map(([id, i]) => ({ id, s: bus.cum[i] }));
 bus.m.traverse(o => { o.userData.bus = true; o.castShadow = true; });
 scene.add(bus.m); pickables.push(bus.m);
+
+// ---------------- 高屏大橋的車流與跨高屏溪的台鐵自強號 ----------------
+// 把首尾相接、方向接近的折線接成一條長路線（從第 i0 條往前、往後延伸）
+function chainLines(lines, i0, tol = 25) {
+  const used = new Set([i0]); let fl = lines[i0].slice();
+  const cosA = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]) || 1);
+  for (const fwd of [true, false]) for (;;) {
+    let best = null;
+    lines.forEach((f, j) => {
+      if (used.has(j) || f.length < 4) return;
+      const n = fl.length, m = f.length; let d, pd;
+      if (fwd && Math.hypot(f[0] - fl[n - 2], f[1] - fl[n - 1]) < tol) { d = [f[2] - f[0], f[3] - f[1]]; pd = [fl[n - 2] - fl[n - 4], fl[n - 1] - fl[n - 3]]; }
+      else if (!fwd && Math.hypot(f[m - 2] - fl[0], f[m - 1] - fl[1]) < tol) { d = [f[m - 2] - f[m - 4], f[m - 1] - f[m - 3]]; pd = [fl[2] - fl[0], fl[3] - fl[1]]; }
+      else return;
+      const c = cosA(d, pd); if (!best || c > best.c) best = { c, j, f };
+    });
+    if (!best || best.c < .5) break;
+    used.add(best.j); fl = fwd ? fl.concat(best.f.slice(2)) : best.f.slice(0, -2).concat(fl);
+  }
+  return { fl, used };
+}
+// 取 x0～x1 之間、城市模型外最長的一段，每 8 m 取樣並算好高度（長橋上用橋面高度）
+function makeRoute(kind, fl, used, x0, x1, yOff) {
+  const all = [];
+  for (let i = 0; i < fl.length - 2; i += 2) {
+    const ax = fl[i], az = fl[i + 1], bx = fl[i + 2], bz = fl[i + 3], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 8));
+    for (let k = 0; k < n; k++) all.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
+  }
+  all.push([fl[fl.length - 2], fl[fl.length - 1]]);
+  let best = [], cur = [];
+  for (const p of all) {
+    if (p[0] > x0 && p[0] < x1 && !inCity(p[0], p[1], 60)) cur.push(p);
+    else { if (cur.length > best.length) best = cur; cur = []; }
+  }
+  if (cur.length > best.length) best = cur;
+  const r = { x: [], z: [], y: [], cum: [0] };
+  best.forEach(([x, z], i) => {
+    r.x.push(x); r.z.push(z); r.y.push(routeY(kind, used, x, z, yOff));
+    if (i) r.cum.push(r.cum[i - 1] + Math.hypot(x - best[i - 1][0], z - best[i - 1][1]));
+  });
+  r.L = r.cum[r.cum.length - 1];
+  return r;
+}
+// 路線上 s 處的位置（off：往行進方向右側偏移）
+function onRoute(r, s, off = 0) {
+  let lo = 0, hi = r.cum.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (r.cum[mid] <= s) lo = mid; else hi = mid; }
+  const k = Math.max(0, Math.min(1, (s - r.cum[lo]) / ((r.cum[hi] - r.cum[lo]) || 1)));
+  const dx = r.x[hi] - r.x[lo], dz = r.z[hi] - r.z[lo], a = Math.atan2(dz, dx);
+  return { x: r.x[lo] + dx * k - Math.sin(a) * off, y: r.y[lo] + (r.y[hi] - r.y[lo]) * k, z: r.z[lo] + dz * k + Math.cos(a) * off, a };
+}
+const regionVeh = [];
+{
+  // 高屏大橋：東行（往屏東）與西行（往高雄）兩幅橋面各兩線道
+  const lines = TER.roads.map(r => r[2]);
+  const VS = 2; // 從開場的高屏溪眺望也看得到：地區車輛放大 2 倍
+  const cols = ['#ff6b6b', '#ffd23f', '#4aa8e8', '#ffffff', '#5ccf6a', '#ff9fb2', '#b48cff', '#ff9a3c', '#e9e9e9', '#3d4a5c'];
+  let n = 0;
+  TER.roads.forEach(([, , fl, name], i0) => {
+    if (name !== '高屏大橋' || lenOf(fl) < 1500) return;
+    const { fl: path, used } = chainLines(lines, i0);
+    const r = makeRoute('road', path, used, -9800, -3400, 2.2);
+    if (r.L < 1000) return;
+    for (const [lane, off, v] of [[0, -3, 15], [1, 3, 19]]) {
+      for (let s = Math.random() * 120; s < r.L; s += 150 + Math.random() * 170, n++) {
+        const k = n % 13, kind = k === 4 || k === 9 ? 'truck' : k === 7 ? 'coach' : 'car';
+        const m = makeRegionVehicle(kind, cols[(n * 7) % cols.length]);
+        m.scale.setScalar(VS); m.userData.rv = regionVeh.length; scene.add(m); pickables.push(m);
+        regionVeh.push({ m, r, s, v, off }); // 同一車道同速，車距固定不會重疊
+      }
+    }
+  });
+}
+// 台鐵自強號：12 節 EMU3000，沿北側（東行）軌道從高雄端跨過高屏溪，一路開往屏東市
+const train = { cars: [], s: 0, v: 25 };
+{
+  const lines = TER.rails.map(r => r[1]);
+  let i0 = -1, bz = 1e18;
+  TER.rails.forEach(([br, fl], i) => { // 跨高屏溪的鐵路橋：取北側、由西往東的那條
+    if (!br || lenOf(fl) < 1500 || fl[fl.length - 2] < fl[0]) return;
+    const mz = (fl[1] + fl[fl.length - 1]) / 2, mx = (fl[0] + fl[fl.length - 2]) / 2;
+    if (mx > -7500 && mx < -4000 && mz < bz) { bz = mz; i0 = i; }
+  });
+  if (i0 >= 0) {
+    const { fl, used } = chainLines(lines, i0);
+    train.r = makeRoute('rail', fl, used, -12000, 1e9, 2.4);
+    train.len = 12 * 20.6;
+    // 開場時列車正好在鐵路橋上
+    let s0 = 0; for (let i = 0; i < train.r.x.length; i++) if (train.r.x[i] < -5900) s0 = train.r.cum[i];
+    train.s = s0;
+    for (let i = 0; i < 12; i++) {
+      const m = makeTrainCar(i === 0 ? 'head' : i === 11 ? 'tail' : 'mid', i === 3 || i === 8);
+      m.scale.set(1, 1.35, 1.35); m.userData.train = true; scene.add(m); pickables.push(m); train.cars.push(m);
+    }
+    train.m = train.cars[0];
+  }
+}
+function moveRegion(dt) {
+  for (const c of regionVeh) {
+    c.s = (c.s + c.v * dt) % c.r.L;
+    const p = onRoute(c.r, c.s, c.off);
+    const fade = Math.min(1, c.s / 60, (c.r.L - c.s) / 60); // 路線兩端縮小淡出
+    c.m.position.set(p.x, p.y, p.z); c.m.rotation.y = -p.a; c.m.scale.setScalar(2 * Math.max(.01, fade));
+  }
+  if (!train.r) return;
+  train.s += train.v * dt;
+  if (train.s > train.r.L + train.len) train.s = 0;
+  train.cars.forEach((m, i) => {
+    const sc = train.s - i * 20.6 - 10; // 第 i 節車廂中心
+    const ok = sc - 8 > 0 && sc + 8 < train.r.L; m.visible = ok;
+    if (!ok) return;
+    const a = onRoute(train.r, sc + 7), b = onRoute(train.r, sc - 7); // 前後轉向架
+    m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    m.rotation.set(0, -Math.atan2(a.z - b.z, a.x - b.x), Math.atan2(a.y - b.y, Math.hypot(a.x - b.x, a.z - b.z)), 'YZX');
+  });
+}
 
 // ---------------- 雲、雨、煙火 ----------------
 const clouds = [];
@@ -914,6 +1076,8 @@ renderer.domElement.addEventListener('pointerup', e => {
     if (!found.has(u.animal)) { found.add(u.animal); store.set('animals', [...found]); updateChips(); sfx('yay'); }
     toast(T[LANG].found(T[LANG].aNames[u.animal]));
   } else if (u.lm) select(u.lm);
+  else if (u.rv !== undefined) { follow = regionVeh[u.rv]; toast(t('followCar')); flyToPos(follow.m.position.clone(), Math.max(zoomOf(), 3), 700); }
+  else if (u.train) { follow = train; toast(t('followTrain')); flyToPos(train.m.position.clone(), Math.max(zoomOf(), 2.5), 700); }
   else if (u.car !== undefined) { follow = cars[u.car]; toast(t('followCar')); flyToPos(follow.m.position.clone(), Math.max(zoomOf(), 3), 700); }
   else if (u.bus) setBus(true);
 });
@@ -968,6 +1132,7 @@ function loop() {
     c.m.position.set(p.x - Math.sin(a) * 2.6, .4, p.z + Math.cos(a) * 2.6); // 靠右行駛
     c.m.rotation.y = -a;
   }
+  moveRegion(dt);
   // 公車
   if (bus.wait > 0) bus.wait -= dt;
   else {
