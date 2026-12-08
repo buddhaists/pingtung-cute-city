@@ -23,7 +23,7 @@
 朝方位 101° 看向屏東市與大武山山脈（與 Google Earth 參考畫面相同）。
 鏡頭位置在 `scripts/build_terrain.py` 最後的 `view` 設定。
 
-高屏大橋兩幅橋面各有兩線道車流（小客車、貨車、客運），鐵路橋上有一列 12 節的 EMU3000 新自強號從高雄端開往屏東市；點車子或列車可以跟著走。路線由 `terrain.json` 的道路、鐵路折線首尾相接串成，長橋兩端有引道坡接回地面（`js/app.js` 的 `groupDecks`、`chainLines`）。改完地圖資料後，要先跑 `build_map.py`，再跑 `build_terrain.py`。
+高屏大橋兩幅橋面各有兩線道車流（小客車、貨車、客運），鐵路橋上有一列 12 節的 EMU3000 新自強號從高雄端跨過高屏溪，沿市區鐵路高架開進屏東車站停靠 30 秒，再往潮州方向開出；點車子或列車可以跟著走。路線由 `terrain.json` 的道路、鐵路折線首尾相接串成，長橋兩端有引道坡接回地面；市區鐵路畫成與車站月台同高的高架橋（`js/app.js` 的 `groupDecks`、`cityRailDeck`、`chainLines`）。改完地圖資料後，要先跑 `build_map.py`，再跑 `build_terrain.py`。
 
 ## 本機預覽
 

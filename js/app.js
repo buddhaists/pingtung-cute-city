@@ -34,7 +34,7 @@ const T = {
     shareOk: '🔗 已複製這個景點的連結', shareNo: '🔗 請從網址列複製連結', shareFirst: '先點一個景點，再分享視角',
     postTitle: '📸 屏東明信片', postHint: '在圖片上按右鍵（手機長按）即可儲存。', postGreet: '來自屏東的問候',
     certTitle: '🏆 屏東市集章達人', certText: () => `恭喜集滿 ${LMS.length} 枚屏東市景點章！`,
-    busOn: '🚌 觀光巴士出發！從屏東車站繞一圈', tourOn: '🎬 自動導覽開始（點地圖可停止）', followCar: '🚗 跟著這台車（拖曳地圖可取消）', followTrain: '🚆 跟著自強號往屏東（拖曳地圖可取消）',
+    busOn: '🚌 觀光巴士出發！從屏東車站繞一圈', tourOn: '🎬 自動導覽開始（點地圖可停止）', followCar: '🚗 跟著這台車（拖曳地圖可取消）', followTrain: '🚆 跟著自強號往屏東（拖曳地圖可取消）', trainArrive: '🚉 自強號抵達屏東車站，停靠 30 秒',
     wxOff: '☀️ 屏東市',
   },
   en: {
@@ -51,7 +51,7 @@ const T = {
     shareOk: '🔗 Link copied', shareNo: '🔗 Copy the link from the address bar', shareFirst: 'Pick a spot first, then share',
     postTitle: '📸 Pingtung Postcard', postHint: 'Right-click (or long-press) the image to save it.', postGreet: 'Greetings from Pingtung',
     certTitle: '🏆 Pingtung Stamp Master', certText: () => `You collected all ${LMS.length} Pingtung City stamps!`,
-    busOn: '🚌 The tour bus departs from Pingtung Station', tourOn: '🎬 Auto tour (click the map to stop)', followCar: '🚗 Following this car (drag to stop)', followTrain: '🚆 Riding along with the Tze-Chiang express to Pingtung (drag to stop)',
+    busOn: '🚌 The tour bus departs from Pingtung Station', tourOn: '🎬 Auto tour (click the map to stop)', followCar: '🚗 Following this car (drag to stop)', followTrain: '🚆 Riding along with the Tze-Chiang express to Pingtung (drag to stop)', trainArrive: '🚉 The Tze-Chiang express has arrived at Pingtung Station (30 s stop)',
     wxOff: '☀️ Pingtung',
   },
 };
@@ -255,18 +255,29 @@ function nearOnLine(fl, x, z) {
   }
   best.L = acc; return best;
 }
+// 市區鐵路高架（屏東線已高架化）：橋面與屏東車站月台同高，西側出城處以引道坡接回地面
+const CITY_RAIL = 11.45;
+const nearMapRail = (x, z) => MAP.rails.some(fl => nearOnLine(fl, x, z).dist < 12);
+function cityRailDeck(x, z) { // 不在市區高架範圍時回傳 null
+  if (!(inCity(x, z, 40) || (x < MINX && x > MINX - 450 && nearMapRail(x, z)))) return null;
+  const k = Math.max(0, Math.min(1, (x - (MINX - 410)) / 650)), e = k * k * (3 - 2 * k), g = heightAt(x, z) + 2.1;
+  return g + (CITY_RAIL - g) * e;
+}
 // 長橋：首尾相接的橋段合成一組、共用最高的橋面高度，只在整組兩端做引道坡，接回地面道路
 const DECKS = { road: [], rail: [] };
-function groupDecks(runs, yOff, ramp) {
+function groupDecks(runs, yOff, ramp, cityFy = null) {
   // 端點與往外的方向；兩段要「端點相近、方向相接」才算同一座橋（排除對向車道或並行軌道的端點剛好靠在一起）
   const ends = r => { const f = r.fl, n = f.length; return [[f[0], f[1], f[0] - f[2], f[1] - f[3]], [f[n - 2], f[n - 1], f[n - 2] - f[n - 4], f[n - 1] - f[n - 3]]]; };
   const joins = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 30 && (p[2] * q[2] + p[3] * q[3]) / (Math.hypot(p[2], p[3]) * Math.hypot(q[2], q[3]) || 1) < -.5;
   const touch = (r, p) => runs.some(o => o !== r && ends(o).some(q => joins(p, q)));
   const gid = runs.map((_, i) => i), find = i => gid[i] === i ? i : (gid[i] = find(gid[i]));
   runs.forEach((a, i) => runs.forEach((b, j) => { if (j > i && ends(a).some(p => ends(b).some(q => joins(p, q)))) gid[find(i)] = find(j); }));
-  const top = {}; runs.forEach((r, i) => { const g = find(i); top[g] = Math.max(top[g] ?? -1e9, r.base); });
+  // 接到市區高架的橋段：那一端不做坡，整組高度對齊市區高架
+  const atCity = p => cityFy != null && inCity(p[0], p[1], 80);
+  const top = {}, city = {};
+  runs.forEach((r, i) => { const g = find(i); top[g] = Math.max(top[g] ?? -1e9, r.base); if (ends(r).some(atCity)) city[g] = true; });
   runs.forEach((r, i) => {
-    const fy = top[find(i)], [a, b] = ends(r), freeA = !touch(r, a), freeB = !touch(r, b), L = lenOf(r.fl), R = Math.min(ramp, L / 2.2);
+    const g0 = find(i), fy = city[g0] ? cityFy : top[g0], [a, b] = ends(r), freeA = !touch(r, a) && !atCity(a), freeB = !touch(r, b) && !atCity(b), L = lenOf(r.fl), R = Math.min(ramp, L / 2.2);
     r.h = (x, z) => {
       if (!freeA && !freeB) return fy;
       const n = nearOnLine(r.fl, x, z); let k = 1;
@@ -279,6 +290,7 @@ function groupDecks(runs, yOff, ramp) {
 }
 // 跑在某條路線上的車輛／列車高度：在所屬長橋上用橋面高度，否則貼地
 function routeY(kind, srcs, x, z, yOff) {
+  if (kind === 'rail') { const c = cityRailDeck(x, z); if (c != null) return c + .3; }
   let best = null, bd = 1e18;
   for (const d of DECKS[kind]) {
     if (srcs && !srcs.has(d.src)) continue;
@@ -312,7 +324,7 @@ const regMat = c => { const m = new THREE.MeshLambertMaterial({ color: c, side: 
     if (br && lenOf(r) > 300) DECKS.rail.push({ fl: r, w: 8, base: maxH(r) + 9, src });
     else rail.push([r, 5]);
   } });
-  groupDecks(DECKS.road, 2, 200); groupDecks(DECKS.rail, 2.4, 260);
+  groupDecks(DECKS.road, 2, 200); groupDecks(DECKS.rail, 2.1, 260, CITY_RAIL);
   for (const d of DECKS.road) { decks.push([d.fl, d.w, d.h]); deckEdge.push([d.fl, d.w + 2.5, (x, z) => d.h(x, z) - .6]); addPiers(d.fl, d.h); }
   for (const d of DECKS.rail) { decks.push([d.fl, 8, d.h]); deckEdge.push([d.fl, 9.5, (x, z) => d.h(x, z) - .6]); addPiers(d.fl, d.h, 45); rail.push([d.fl, 3.2, (x, z) => d.h(x, z) + .3]); }
   scene.add(new THREE.Mesh(drape(edge, 1.6), regMat('#cbbca1')), new THREE.Mesh(drape(top, 2), regMat('#fffaf1')));
@@ -421,8 +433,32 @@ const GREEN_COL = { park: '#9fd884', garden: '#a8dd8a', grass: '#b2e094', forest
     }
   }
   flatMesh(ribbons(dashes, .45), '#f5c84b');
-  flatMesh(ribbons(MAP.rails.map(p => [p, 7]), .5), '#b9afa3');
-  flatMesh(ribbons(MAP.rails.map(p => [p, 3.2]), .55), '#7d736a');
+  // 市區鐵路高架橋（含西側出城引道）
+  const segs = [];
+  for (const fl of MAP.rails) {
+    let cur = [];
+    for (let i = 0; i < fl.length - 2; i += 2) {
+      if (cityRailDeck((fl[i] + fl[i + 2]) / 2, (fl[i + 1] + fl[i + 3]) / 2) != null) { if (!cur.length) cur.push(fl[i], fl[i + 1]); cur.push(fl[i + 2], fl[i + 3]); }
+      else { if (cur.length >= 4) segs.push(cur); cur = []; }
+    }
+    if (cur.length >= 4) segs.push(cur);
+  }
+  const H = (x, z) => cityRailDeck(x, z) ?? heightAt(x, z) + 2.1;
+  scene.add(new THREE.Mesh(drape(segs.map(r => [r, 9.5, (x, z) => H(x, z) - .6]), 0, 40), regMat('#b9b2a6')));
+  scene.add(new THREE.Mesh(drape(segs.map(r => [r, 8, H]), 0, 40), regMat('#efe9df')));
+  scene.add(new THREE.Mesh(drape(segs.map(r => [r, 3.2, (x, z) => H(x, z) + .3]), 0, 40), regMat('#8d8378')));
+  const piers = [];
+  for (const fl of segs) {
+    let acc = 0;
+    for (let i = 0; i < fl.length - 2; i += 2) {
+      const x1 = fl[i], z1 = fl[i + 1], x2 = fl[i + 2], z2 = fl[i + 3], L = Math.hypot(x2 - x1, z2 - z1);
+      for (let d = (40 - acc) % 40; d < L; d += 40) { const x = x1 + (x2 - x1) * d / L, z = z1 + (z2 - z1) * d / L, y0 = heightAt(x, z) - 1, y1 = H(x, z) - .6; if (y1 - y0 > 3) piers.push([x, z, y0, y1]); }
+      acc = (acc + L) % 40;
+    }
+  }
+  const pm = new THREE.InstancedMesh(BOX, new THREE.MeshLambertMaterial({ color: '#d6d0c6' }), piers.length), d = new THREE.Object3D();
+  piers.forEach(([x, z, y0, y1], i) => { d.position.set(x, y0, z); d.scale.set(3, y1 - y0, 3); d.updateMatrix(); pm.setMatrixAt(i, d.matrix); });
+  pm.castShadow = true; scene.add(pm);
 }
 
 // ---------------- OSM 建築（擠出） ----------------
@@ -597,26 +633,29 @@ scene.add(bus.m); pickables.push(bus.m);
 
 // ---------------- 高屏大橋的車流與跨高屏溪的台鐵自強號 ----------------
 // 把首尾相接、方向接近的折線接成一條長路線（從第 i0 條往前、往後延伸）
-function chainLines(lines, i0, tol = 25) {
+function chainLines(lines, i0, tol = 25, rev = false) {
   const used = new Set([i0]); let fl = lines[i0].slice();
   const cosA = (a, b) => (a[0] * b[0] + a[1] * b[1]) / (Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]) || 1);
   for (const fwd of [true, false]) for (;;) {
     let best = null;
-    lines.forEach((f, j) => {
-      if (used.has(j) || f.length < 4) return;
+    lines.forEach((f0, j) => {
+      if (used.has(j) || f0.length < 4) return;
+      for (const f of rev ? [f0, revLine(f0)] : [f0]) {
       const n = fl.length, m = f.length; let d, pd;
       if (fwd && Math.hypot(f[0] - fl[n - 2], f[1] - fl[n - 1]) < tol) { d = [f[2] - f[0], f[3] - f[1]]; pd = [fl[n - 2] - fl[n - 4], fl[n - 1] - fl[n - 3]]; }
       else if (!fwd && Math.hypot(f[m - 2] - fl[0], f[m - 1] - fl[1]) < tol) { d = [f[m - 2] - f[m - 4], f[m - 1] - f[m - 3]]; pd = [fl[2] - fl[0], fl[3] - fl[1]]; }
-      else return;
+      else continue;
       const c = cosA(d, pd); if (!best || c > best.c) best = { c, j, f };
+      }
     });
     if (!best || best.c < .5) break;
     used.add(best.j); fl = fwd ? fl.concat(best.f.slice(2)) : best.f.slice(0, -2).concat(fl);
   }
   return { fl, used };
 }
+const revLine = f => { const o = []; for (let i = f.length - 2; i >= 0; i -= 2) o.push(f[i], f[i + 1]); return o; };
 // 取 x0～x1 之間、城市模型外最長的一段，每 8 m 取樣並算好高度（長橋上用橋面高度）
-function makeRoute(kind, fl, used, x0, x1, yOff) {
+function makeRoute(kind, fl, used, x0, x1, yOff, city = false) { // city：可開進市區（列車）
   const all = [];
   for (let i = 0; i < fl.length - 2; i += 2) {
     const ax = fl[i], az = fl[i + 1], bx = fl[i + 2], bz = fl[i + 3], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 8));
@@ -625,7 +664,7 @@ function makeRoute(kind, fl, used, x0, x1, yOff) {
   all.push([fl[fl.length - 2], fl[fl.length - 1]]);
   let best = [], cur = [];
   for (const p of all) {
-    if (p[0] > x0 && p[0] < x1 && !inCity(p[0], p[1], 60)) cur.push(p);
+    if (p[0] > x0 && p[0] < x1 && (city || !inCity(p[0], p[1], 60))) cur.push(p);
     else { if (cur.length > best.length) best = cur; cur = []; }
   }
   if (cur.length > best.length) best = cur;
@@ -668,7 +707,7 @@ const regionVeh = [];
   });
 }
 // 台鐵自強號：12 節 EMU3000，沿北側（東行）軌道從高雄端跨過高屏溪，一路開往屏東市
-const train = { cars: [], s: 0, v: 25 };
+const train = { cars: [], s: 0, v: 25, wait: 0, stopped: false, stopS: -1 };
 {
   const lines = TER.rails.map(r => r[1]);
   let i0 = -1, bz = 1e18;
@@ -678,9 +717,17 @@ const train = { cars: [], s: 0, v: 25 };
     if (mx > -7500 && mx < -4000 && mz < bz) { bz = mz; i0 = i; }
   });
   if (i0 >= 0) {
-    const { fl, used } = chainLines(lines, i0);
-    train.r = makeRoute('rail', fl, used, -12000, 1e9, 2.4);
+    const { fl, used } = chainLines(lines.concat(MAP.rails), i0, 25, true); // 接上市區鐵路
+    train.r = makeRoute('rail', fl, used, -12000, 1e9, 2.4, true);
     train.len = 12 * 20.6;
+    // 屏東車站：列車中心停在車站正中央；開出後再跑 2.5 km 就從高雄端重新出發
+    const [sx, sz] = MAP.lmPos.station; let bi = 0, bd = 1e18;
+    train.r.x.forEach((x, i) => { const d = Math.hypot(x - sx, train.r.z[i] - sz); if (d < bd) { bd = d; bi = i; } });
+    if (bd < 40) {
+      train.stopS = train.r.cum[bi] + train.len / 2;
+      const end = train.r.cum.findIndex(c => c > train.stopS + 2500);
+      if (end > 0) { for (const k of ['x', 'y', 'z', 'cum']) train.r[k].length = end; train.r.L = train.r.cum[end - 1]; }
+    }
     // 開場時列車正好在鐵路橋上
     let s0 = 0; for (let i = 0; i < train.r.x.length; i++) if (train.r.x[i] < -5900) s0 = train.r.cum[i];
     train.s = s0;
@@ -699,8 +746,19 @@ function moveRegion(dt) {
     c.m.position.set(p.x, p.y, p.z); c.m.rotation.y = -p.a; c.m.scale.setScalar(2 * Math.max(.01, fade));
   }
   if (!train.r) return;
-  train.s += train.v * dt;
-  if (train.s > train.r.L + train.len) train.s = 0;
+  const ACC = .7; // 加減速 m/s²
+  if (train.wait > 0) train.wait -= dt; // 停靠屏東車站中
+  else {
+    const toStop = train.stopS - train.s;
+    const vmax = !train.stopped && toStop > 0 ? Math.min(25, Math.sqrt(2 * ACC * toStop) + .4) : 25;
+    train.v = Math.min(vmax, train.v + ACC * dt);
+    train.s += train.v * dt;
+    if (!train.stopped && train.stopS > 0 && train.s >= train.stopS) {
+      train.s = train.stopS; train.v = 0; train.wait = 30; train.stopped = true;
+      if (follow === train) toast(t('trainArrive'));
+    }
+  }
+  if (train.s > train.r.L + train.len) { train.s = 0; train.stopped = false; }
   train.cars.forEach((m, i) => {
     const sc = train.s - i * 20.6 - 10; // 第 i 節車廂中心
     const ok = sc - 8 > 0 && sc + 8 < train.r.L; m.visible = ok;
