@@ -28,7 +28,7 @@ const T = {
     share: '🔗 分享視角', post: '📸 明信片', home: '🏠 城市全景', pano: '🏔️ 高屏溪眺望', mini: '🗺️ 雷達小地圖', panoHi: '🏔️ 從高屏溪眺望屏東市與大武山', scenic: '🌄 風景點',
     help: '左鍵旋轉 · 右鍵平移 · 滾輪縮放 · 點車可跟隨 · 找 3 隻隱藏動物',
     all: '全部', search: '🔍 搜尋景點（夜市、廟、公園…）', overview: '🗺️ 屏東市全景',
-    stamped: '🎴 已收集這枚章', getStamp: (n, k) => `🎴 獲得「${n}」章！（${k}/${LMS.length}）`, fly: '📍 飛過去', nav: '🧭 Google 導航', next: '下一站 ➜',
+    stamped: '🎴 已收集這枚章', getStamp: (n, k) => `🎴 獲得「${n}」章！（${k}/${LMS.length}）`, fly: '📍 飛過去', nav: '🧭 Google 導航', view: '🔎 地圖查看', navOpen: '🧭 已在 Google 地圖開啟', modes: { driving: '🚗 開車', walking: '🚶 步行', transit: '🚌 大眾運輸' }, routeBtn: '🧭 未收集景點路線', routeNone: '已經集滿所有章了！', routeNote: n => `最多一次 10 站，目前規劃 ${n} 站，起點為你的位置。`, next: '下一站 ➜',
     stampBook: '🎴 屏東集章冊', animals: '🥚 隱藏動物', animalHint: '提示：一隻在公園的樹上、一隻在萬年溪邊、一隻在眷村屋頂。',
     found: n => `🎉 找到${n}了！`, aNames: { monkey: '阿猴小猴', egret: '萬年溪白鷺鷥', cat: '眷村橘貓' },
     shareOk: '🔗 已複製這個景點的連結', shareNo: '🔗 請從網址列複製連結', shareFirst: '先點一個景點，再分享視角',
@@ -45,7 +45,7 @@ const T = {
     share: '🔗 Share view', post: '📸 Postcard', home: '🏠 City view', pano: '🏔️ River view', mini: '🗺️ Mini map', panoHi: '🏔️ Pingtung and the Dawu range, seen from the Gaoping River', scenic: '🌄 Scenic view',
     help: 'Left-drag rotate · Right-drag pan · Wheel zoom · Click a car to follow · Find 3 hidden animals',
     all: 'All', search: '🔍 Search spots…', overview: '🗺️ Whole city',
-    stamped: '🎴 Stamp collected', getStamp: (n, k) => `🎴 New stamp: ${n} (${k}/${LMS.length})`, fly: '📍 Fly there', nav: '🧭 Google Maps', next: 'Next ➜',
+    stamped: '🎴 Stamp collected', getStamp: (n, k) => `🎴 New stamp: ${n} (${k}/${LMS.length})`, fly: '📍 Fly there', nav: '🧭 Google Maps', view: '🔎 View on map', navOpen: '🧭 Opened in Google Maps', modes: { driving: '🚗 Drive', walking: '🚶 Walk', transit: '🚌 Transit' }, routeBtn: '🧭 Route to uncollected', routeNone: 'You have every stamp!', routeNote: n => `Up to 10 stops per route; ${n} planned, starting from your location.`, next: 'Next ➜',
     stampBook: '🎴 Pingtung Stamp Book', animals: '🥚 Hidden animals', animalHint: 'Hints: one in a park tree, one by Wannian Creek, one on a village roof.',
     found: n => `🎉 You found the ${n}!`, aNames: { monkey: 'Ahou monkey', egret: 'creek egret', cat: 'village cat' },
     shareOk: '🔗 Link copied', shareNo: '🔗 Copy the link from the address bar', shareFirst: 'Pick a spot first, then share',
@@ -881,13 +881,13 @@ for (const id in LM) {
 }
 const geoXZ = (lat, lon) => [(lon - MAP.origin.lon0) * MAP.origin.kx, -(lat - MAP.origin.lat0) * MAP.origin.kz];
 const EXTRAS = [
-  { id: 'dawu', emoji: '⛰️', name: '北大武山', en: 'Mt. Beidawu', xz: TER.view.dawu, lat: 22.6258, lon: 120.7525, lift: 160, dist: 16000,
+  { id: 'dawu', emoji: '⛰️', name: '北大武山', en: 'Mt. Beidawu', xz: TER.view.dawu, lat: 22.6258, lon: 120.7525, noNav: true, lift: 160, dist: 16000,
     desc: '海拔 3,092 公尺，大武山山脈的主峰。從屏東平原往東看，最醒目的就是它，也是排灣族與魯凱族心中的聖山。',
     descEn: 'At 3,092 m, the main peak of the Dawu range rising behind the Pingtung plain, sacred to the Paiwan and Rukai peoples.' },
   { id: 'ironbridge', emoji: '🌉', name: '下淡水溪鐵橋（舊鐵橋）', en: 'Old Xiadanshui River Iron Bridge', xz: geoXZ(22.6617, 120.4335), lat: 22.6617, lon: 120.4335, lift: 30, dist: 900,
     desc: '1914 年完工的鐵路橋，當年是亞洲最長的鐵橋，現在是國定古蹟，曲弦桁架仍橫跨在高屏溪上。',
     descEn: 'Completed in 1914 and once the longest railway bridge in Asia; now a national monument over the Gaoping River.' },
-  { id: 'kaoping', emoji: '🏞️', name: '高屏溪', en: 'Gaoping River', xz: geoXZ(22.6800, 120.4330), lat: 22.68, lon: 120.433, lift: 20, dist: 2600,
+  { id: 'kaoping', emoji: '🏞️', name: '高屏溪', en: 'Gaoping River', xz: geoXZ(22.6800, 120.4330), lat: 22.68, lon: 120.433, noNav: true, lift: 20, dist: 2600,
     desc: '臺灣流域面積最大的河川，也是高雄與屏東的界河。屏東舊稱的「下淡水溪」就是它，寬闊的河床上有溼地與沙洲。',
     descEn: "Taiwan's largest river by drainage area and the border between Kaohsiung and Pingtung, once called the Xiadanshui River." },
   { id: 'gaoping', emoji: '🛣️', name: '高屏大橋', en: 'Gaoping Bridge', xz: geoXZ(22.6468, 120.4345), lat: 22.6468, lon: 120.4345, lift: 28, dist: 900,
@@ -906,9 +906,9 @@ function showExtra(ex) {
   setSel(null); follow = null; sfx('pop');
   flyToPos(new THREE.Vector3(ex.pos.x, 0, ex.pos.z), REF / ex.dist, 1600);
   const card = $('#card');
-  card.innerHTML = `<div class="top"><div class="em">${ex.emoji}</div><div><h2>${esc(LANG === 'zh' ? ex.name : ex.en)}</h2><div class="en">${esc(LANG === 'zh' ? ex.en : ex.name)} · ${t('scenic')}</div></div><button class="x" aria-label="close">✕</button></div><p>${esc(LANG === 'zh' ? ex.desc : ex.descEn)}</p><div class="acts"><button class="btn" id="cpano">${t('pano')}</button>${navBtn(ex.lat, ex.lon)}</div>`;
+  card.innerHTML = `<div class="top"><div class="em">${ex.emoji}</div><div><h2>${esc(LANG === 'zh' ? ex.name : ex.en)}</h2><div class="en">${esc(LANG === 'zh' ? ex.en : ex.name)} · ${t('scenic')}</div></div><button class="x" aria-label="close">✕</button></div><p>${esc(LANG === 'zh' ? ex.desc : ex.descEn)}</p><div class="acts"><button class="btn" id="cpano">${t('pano')}</button>${navBtns(ex.lat, ex.lon, ex.name, ex.noNav)}</div>`;
   card.querySelector('.x').onclick = () => card.classList.remove('show');
-  card.querySelector('#cpano').onclick = () => goPanorama();
+  card.querySelector('#cpano').onclick = () => goPanorama(); wireNav(card);
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
 }
 function renderTexts() {
@@ -956,21 +956,50 @@ function updateChips() {
 }
 let toastT;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+const MODES = ['driving', 'walking', 'transit'];
+let navMode = store.get('navMode', 'driving');
 function navUrl(lat, lon) {
   // 終點用座標（最準）；不指定起點，Google 地圖會用使用者目前位置
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=${navMode}`;
 }
-function navBtn(lat, lon) {
-  return `<a class="btn nav" href="${navUrl(lat, lon)}" target="_blank" rel="noopener noreferrer">${t('nav')}</a>`;
+function viewUrl(lat, lon, name) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}%20${lat},${lon}`;
+}
+function navBtns(lat, lon, name, noNav) {
+  return (noNav ? '' : `<a class="btn nav" data-lat="${lat}" data-lon="${lon}" href="${navUrl(lat, lon)}" target="_blank" rel="noopener noreferrer">${t('nav')}</a><button class="btn mode" title="travel mode">${T[LANG].modes[navMode].split(' ')[0]}</button>`)
+    + `<a class="btn" href="${viewUrl(lat, lon, name)}" target="_blank" rel="noopener noreferrer">${t('view')}</a>`;
+}
+function wireNav(card) {
+  const a = card.querySelector('a.nav'), m = card.querySelector('.mode');
+  if (a) a.addEventListener('click', () => toast(t('navOpen')));
+  if (m) m.onclick = () => {
+    navMode = MODES[(MODES.indexOf(navMode) + 1) % MODES.length]; store.set('navMode', navMode);
+    a.href = navUrl(a.dataset.lat, a.dataset.lon); m.textContent = T[LANG].modes[navMode].split(' ')[0]; toast(T[LANG].modes[navMode]);
+  };
+}
+function routeUrl(ids) {
+  const pts = ids.map(id => `${LM[id].lm.lat},${LM[id].lm.lon}`);
+  const dest = pts.pop();
+  return `https://www.google.com/maps/dir/?api=1&destination=${dest}${pts.length ? '&waypoints=' + pts.join('%7C') : ''}&travelmode=${navMode}`;
+}
+function uncollectedRoute() { // 最近鄰居排序，最多 10 站
+  const left = LMS.filter(l => !stamps.has(l.id)); if (!left.length) return [];
+  const out = [left.shift()];
+  while (left.length && out.length < 10) {
+    const c = out[out.length - 1]; let bi = 0, bd = 1e9;
+    left.forEach((l, i) => { const d = (l.lat - c.lat) ** 2 + (l.lon - c.lon) ** 2; if (d < bd) { bd = d; bi = i; } });
+    out.push(left.splice(bi, 1)[0]);
+  }
+  return out.map(l => l.id);
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function showCard(id, animate = true) {
   const { lm } = LM[id]; const card = $('#card');
   card.innerHTML = `<div class="top"><div class="em">${lm.emoji}</div><div><h2>${esc(nm(lm))}</h2><div class="en">${esc(LANG === 'zh' ? lm.en : lm.name)} · ${CATS[lm.cat][LANG]}</div></div><button class="x" aria-label="close">✕</button></div>
   <p>${esc(LANG === 'zh' ? lm.desc : lm.descEn)}</p>
-  <div class="acts"><span class="stamp">${t('stamped')}</span><span style="flex:1"></span><button class="btn" id="cfly">${t('fly')}</button>${navBtn(lm.lat, lm.lon)}<button class="btn" id="cnext">${t('next')}</button></div>`;
+  <div class="acts"><span class="stamp">${t('stamped')}</span><span style="flex:1"></span><button class="btn" id="cfly">${t('fly')}</button>${navBtns(lm.lat, lm.lon, lm.name)}<button class="btn" id="cnext">${t('next')}</button></div>`;
   card.querySelector('.x').onclick = () => { card.classList.remove('show'); setSel(null); };
-  card.querySelector('#cfly').onclick = () => flyTo(id);
+  card.querySelector('#cfly').onclick = () => flyTo(id); wireNav(card);
   card.querySelector('#cnext').onclick = () => { const ids = filtered().map(l => l.id); const i = ids.indexOf(id); select(ids[(i + 1) % ids.length] || LMS[0].id); };
   if (animate) { card.classList.remove('show'); void card.offsetWidth; }
   card.classList.add('show');
@@ -1088,7 +1117,11 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#mo
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').classList.remove('show'); });
 function modal(html) { $('#mbody').innerHTML = html; $('#modal').classList.add('show'); }
 function showBook() {
-  modal(`<h3>${t('stampBook')}（${stamps.size}/${LMS.length}）</h3><div class="book">${LMS.map(lm => `<button class="st${stamps.has(lm.id) ? ' got' : ''}" data-id="${lm.id}"><div class="b">${lm.emoji}</div>${esc(nm(lm))}</button>`).join('')}</div>`);
+  modal(`<h3>${t('stampBook')}（${stamps.size}/${LMS.length}）</h3><div class="book">${LMS.map(lm => `<button class="st${stamps.has(lm.id) ? ' got' : ''}" data-id="${lm.id}"><div class="b">${lm.emoji}</div>${esc(nm(lm))}</button>`).join('')}</div>
+  <p style="margin-top:12px"><a class="btn nav" id="route" href="#" target="_blank" rel="noopener noreferrer" style="padding:8px 12px">${t('routeBtn')}</a> <button class="btn mode" id="rmode">${T[LANG].modes[navMode]}</button></p><p id="rnote" style="font-size:12.5px;color:#7a6a5e"></p>`);
+  const upd = () => { const ids = uncollectedRoute(), r = $('#route'); r.href = ids.length ? routeUrl(ids) : '#'; $('#rnote').textContent = ids.length ? T[LANG].routeNote(ids.length) : t('routeNone'); r.onclick = e => { if (!ids.length) e.preventDefault(); }; $('#rmode').textContent = T[LANG].modes[navMode]; };
+  $('#rmode').onclick = () => { navMode = MODES[(MODES.indexOf(navMode) + 1) % MODES.length]; store.set('navMode', navMode); upd(); };
+  upd();
   for (const b of document.querySelectorAll('.st')) b.onclick = () => { $('#modal').classList.remove('show'); select(b.dataset.id); };
 }
 function showAnimals() {
