@@ -907,98 +907,384 @@ function track(g, x, z, rx, rz, ry = 0) {
   for (const k of [-1, 1]) B(t, '#ffffff', 1.2, .4, rz * 1.1, k * (rx - 9), .1, 0);
 }
 // ---------------- 國立屏東大學（民生校區）----------------
-// 校舍輪廓取自 OpenStreetMap（scripts/build_ptu.py 產生 PTU）；樓層、配色為估計值，細節未逐棟對照空拍
+// 校舍輪廓取自 OpenStreetMap（scripts/build_ptu.py 產生 PTU）；量體分節、開窗與配色依
+// 校門、五育樓南北側空拍與街景照片重建（樓層數為照片目視估計）
 // PTU-DATA-BEGIN
-const PTU = [{"n":"五育樓","k":"main","lv":9,"p":[[-44.3,12.5],[-40.9,6.9],[-30.7,-9.8],[-11.4,-41.5],[-10.0,-43.7],[32.7,-18.7],[78.1,8.1],[77.0,10.2],[69.5,24.2],[59.2,43.4],[45.9,66.9],[40.6,63.6],[34.7,59.9],[11.6,44.7],[6.5,52.3],[-6.1,44.2],[-13.0,39.3],[-8.7,31.9],[-38.4,15.9]]},{"n":"民生校區禮堂","k":"hall","lv":2,"p":[[-105.9,-33.6],[-131.8,5.9],[-104.5,24.8],[-78.4,-16.5]]},{"n":"學生宿舍與餐廳","k":"dorm","lv":6,"p":[[203.6,-158.6],[177.5,-115.2],[158.9,-84.7],[133.2,-42.6],[120.5,-23.0],[166.2,2.8],[214.5,-80.9],[219.5,-87.3],[244.7,-132.4],[240.0,-135.3]]},{"n":"教學科技館","k":"teach","lv":6,"p":[[9.5,-93.0],[24.5,-117.8],[67.3,-92.2],[59.8,-79.9],[45.3,-88.6],[38.7,-92.6],[37.1,-89.3],[23.6,-97.4],[17.9,-88.0]]},{"n":"人文館","k":"teach","lv":5,"p":[[-10.3,-58.7],[-8.5,-61.4],[2.3,-78.8],[27.4,-63.7],[38.4,-57.9],[46.4,-53.2],[35.2,-36.1],[33.7,-33.8],[22.1,-40.3],[12.7,-45.7],[2.6,-51.4]]},{"n":"體育館","k":"gym","lv":2,"p":[[-82.9,-67.9],[-96.1,-48.5],[-82.6,-39.9],[-70.6,-32.3],[-66.3,-29.6],[-59.7,-40.3],[-53.3,-50.5]]},{"n":"小東樓","k":"house","lv":2,"p":[[124.8,-15.2],[142.2,-5.6],[162.3,5.5],[150.1,26.8],[132.0,16.4],[112.7,5.2]]},{"n":"民生校區警衛室","k":"guard","lv":1,"p":[[-46.2,158.2],[-55.1,152.7],[-57.3,152.7],[-59.7,157.9],[-49.5,163.8]]}];
+const PTU = [{"n":"五育樓","k":"main","lv":12,"p":[[-44.3,12.5],[-40.9,6.9],[-30.7,-9.8],[-11.4,-41.5],[-10.0,-43.7],[32.7,-18.7],[78.1,8.1],[77.0,10.2],[69.5,24.2],[59.2,43.4],[45.9,66.9],[40.6,63.6],[34.7,59.9],[11.6,44.7],[6.5,52.3],[-6.1,44.2],[-13.0,39.3],[-8.7,31.9],[-38.4,15.9]]},{"n":"人文館","k":"teach","lv":5,"p":[[-10.3,-58.7],[-8.5,-61.4],[2.3,-78.8],[27.4,-63.7],[38.4,-57.9],[46.4,-53.2],[35.2,-36.1],[33.7,-33.8],[22.1,-40.3],[12.7,-45.7],[2.6,-51.4]]},{"n":"教學科技館","k":"teach","lv":6,"p":[[9.5,-93.0],[24.5,-117.8],[67.3,-92.2],[59.8,-79.9],[45.3,-88.6],[38.7,-92.6],[37.1,-89.3],[23.6,-97.4],[17.9,-88.0]]},{"n":"體育館","k":"gym","lv":2,"p":[[-82.9,-67.9],[-96.1,-48.5],[-82.6,-39.9],[-70.6,-32.3],[-66.3,-29.6],[-59.7,-40.3],[-53.3,-50.5]]},{"n":"民生校區禮堂","k":"hall","lv":2,"p":[[-105.9,-33.6],[-131.8,5.9],[-104.5,24.8],[-78.4,-16.5]]},{"n":"學生宿舍與餐廳","k":"dorm","lv":6,"p":[[203.6,-158.6],[177.5,-115.2],[158.9,-84.7],[133.2,-42.6],[120.5,-23.0],[166.2,2.8],[214.5,-80.9],[219.5,-87.3],[244.7,-132.4],[240.0,-135.3]]},{"n":"小東樓","k":"house","lv":2,"p":[[124.8,-15.2],[142.2,-5.6],[162.3,5.5],[150.1,26.8],[132.0,16.4],[112.7,5.2]]},{"n":"民生校區警衛室","k":"guard","lv":1,"p":[[-46.2,158.2],[-55.1,152.7],[-57.3,152.7],[-59.7,157.9],[-49.5,163.8]]}];
 // PTU-DATA-END
-const PTU_STYLE = { // 牆色、女兒牆／屋頂色
-  main: ['#cbc2b8', '#a8a095'], teach: ['#f1ebe0', '#cbbfa8'], gym: ['#e9e4da', '#6f8aa6'],
-  hall: ['#e8dcc8', '#b5694a'], dorm: ['#efe3cf', '#b8a58a'], house: ['#e3d6c2', '#8a6f5a'], guard: ['#f4eee4', '#8a6f5a'],
+// 配色依照片：上段淺灰花崗岩、基座深灰石材、白框淡青玻璃、綠色玻璃帷幕、灰色金屬斜屋頂
+const U = {
+  stone: '#cdc6bc', stone2: '#bcb4a8', base: '#9b9d9e', baseDk: '#83868a', parapet: '#b4ada3',
+  win: '#b8d2cc', frame: '#f2f2ed', mull: '#e4e2da',
+  curtain: '#58a98a', curtainDk: '#3e8c63', glassPale: '#a9ccc6',
+  roof: '#868d92', roofDk: '#6b7276', deck: '#7cc24a',
+  cream: '#f1ece1', trim: '#c9a86a', door: '#6d5a48', rail: '#dcd8cf',
 };
+// 依輪廓多邊形擠出量體（y0 起算），用來做貼合 OSM 輪廓的基座
 function extrudePoly(g, pts, h, c, y0 = 0) {
   const sh = new THREE.Shape(); pts.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z)); sh.closePath();
   const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }).rotateX(-PI / 2), M(c));
   m.position.y = y0; m.castShadow = m.receiveShadow = true; g.add(m); return m;
 }
-// 五育樓：約 10 層，北側立面兩端各有一座 12 層方塔，中央山形屋頂搭綠色玻璃帷幕，樓前有灰瓦低矮側翼（依空拍照片）
-function wuyu(g, b, sg, h, fh) {
-  const [ax, az] = b.p[4], [bx, bz] = b.p[6], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
-  const nx = sg * dz / L, nz = -sg * dx / L, ry = Math.atan2(-dz, dx), zo = -sg; // zo：本地 +z 指向外側時為 1
-  const wall = '#c9c0b6', glass = '#4f9aa8', win = '#e6efed', th = 13 * fh;
-  const win4 = (k, w, d, hh) => { // 方塔四面的小方窗
-    for (let f = 0; f < 13; f++) for (const [fx, fz, ar] of [[0, d / 2 + .06, 0], [0, -d / 2 - .06, 0], [w / 2 + .06, 0, 1], [-w / 2 - .06, 0, 1]])
-      for (const t of [-.28, 0, .28]) B(k, win, ar ? .12 : 1.5, 1.7, ar ? 1.5 : .12, fx + (ar ? 0 : t * w), f * fh + 1.4, fz + (ar ? t * d : 0));
-  };
-  for (const [e, sgn] of [[0, 1], [1, -1]]) { // 兩座方塔
-    const c = [ax + dx / L * (e ? L - 9 : 9) - nx * 9, az + dz / L * (e ? L - 9 : 9) - nz * 9];
-    const k = sub(g, c[0], 0, c[1], ry);
-    B(k, wall, 17, th, 17, 0, 0, 0); B(k, '#b3a79a', 17.6, .8, 17.6, 0, th, 0); win4(k, 17, 17, th);
-    B(k, '#8f857a', 17.4, 3, 17.4, 0, 0, 0); // 基座色帶
-    if (e === 0) for (let f = 0; f < 12; f++) B(k, glass, 2.6, fh - .6, .2, 8.3 * sgn, f * fh + .5, 8.8 * zo); // 塔側的綠色玻璃樓梯間
+// 牆面方窗矩陣：在本地 z = zf 的牆面上，第 f0~f0+nF 層、沿 x 每 pitch 一樘白框方窗
+function winGrid(k, w, zf, sg, f0, nF, fh, y0 = 0, o = {}) {
+  const { pitch = 3.5, ww = 1.5, wh = 1.45, band = false, rot = 0 } = o;
+  const n = Math.max(1, Math.round((w - 1.4) / pitch)), p = (w - 1.4) / n;
+  for (let f = f0; f < f0 + nF; f++) {
+    const y = y0 + f * fh + fh * .34;
+    if (band) B(k, U.stone2, w, .3, .12, 0, y0 + f * fh - .12, zf + sg * .07, rot); // 樓層飾帶
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + .7 + p * (i + .5), px = rot ? 0 : x, pz = rot ? x : 0;
+      B(k, U.frame, ww + .36, wh + .36, .16, px + (rot ? zf + sg * .05 : 0), y, pz + (rot ? 0 : zf + sg * .05), rot);
+      B(k, U.win, ww, wh, .1, px + (rot ? zf + sg * .13 : 0), y, pz + (rot ? 0 : zf + sg * .13), rot);
+    }
   }
-  const m = sub(g, (ax + bx) / 2 + nx * .1, 0, (az + bz) / 2 + nz * .1, ry);
-  B(m, glass, 7, h * .55, .3, 0, h * .45, .2 * zo); // 中央帷幕：上段窄長青綠玻璃
-  C(m, glass, 5.4, 11, 0, 8, 0, 20); B(m, '#8f9a9d', 11.4, .5, 11.4, 0, 19, 0.2 * zo); // 下段半圓弧玻璃凸窗（街景）
-  for (const x of [-6, -2, 2, 6]) B(m, '#d8d4cc', 1, 6, 1, x, 0, 2.2 * zo); // 正門柱廊
-  B(m, '#2e3a40', 11, 5.6, .3, 0, 0, .25 * zo); B(m, '#8f9a9d', 13, .6, 4.6, 0, 6, 1.6 * zo);
-  B(m, '#b9b3a8', 8, .12, 42, 0, 0, 23 * zo); // 通往正門的步道
-  G(m, wall, 17, 6, 8, 0, h + .7, -3 * zo); B(m, '#b3a79a', 17.6, .6, 8.4, 0, h + .3, -3 * zo);
-  // 樓前側翼（北立面前方）：東側灰瓦屋頂白牆低樓、西側綠色屋頂平台低樓
-  const wing = (t, w, d, hh, roofC) => {
-    const w1 = sub(g, ax + dx / L * L * t + nx * (d / 2 + 1.5), 0, az + dz / L * L * t + nz * (d / 2 + 1.5), ry);
-    return w1;
-  };
-  const e1 = wing(.78, 24, 15);
-  B(e1, '#ece9e2', 24, 10, 15, 0, 0, 0); for (let f = 0; f < 3; f++) B(e1, win, 22, 1.5, .15, 0, f * 3.3 + 1.2, 7.6 * zo);
-  P(e1, '#868a8c', 25, 5, 16, 0, 10, 0);
-  const w1 = wing(.29, 24, 32); // 西側：四層樓灰色平屋頂長翼，屋頂一角有綠色平台（街景、空拍）
-  B(w1, '#aaa9a6', 24, 14.5, 32, 0, 0, 0);
-  for (let f = 0; f < 4; f++) { B(w1, win, 22, 1.5, .15, 0, f * 3.5 + 1.3, 16.1 * zo); B(w1, win, .15, 1.5, 28, 12.1, f * 3.5 + 1.3, 0); B(w1, win, .15, 1.5, 28, -12.1, f * 3.5 + 1.3, 0); }
-  B(w1, '#8d8c88', 24.6, .6, 32.6, 0, 14.5, 0); B(w1, '#78b35f', 18, .3, 14, 2, 14.9, -8 * zo);
+}
+// 一個方正量體（本地座標）：四面開窗、頂部女兒牆
+function stoneBox(k, w, d, h, x, z, o = {}) {
+  const { f0 = 0, nF = 0, fh = 3.5, wall = U.stone, cap = U.parapet, y0 = 0, pitch = 3.4 } = o;
+  const s = sub(k, x, y0, z);
+  B(s, wall, w, h, d, 0, 0, 0);
+  B(s, cap, w + .5, 1.1, d + .5, 0, h - .3, 0);
+  B(s, U.baseDk, w + .15, 1.1, d + .15, 0, 0, 0);
+  if (nF) {
+    for (const sg of [1, -1]) winGrid(s, w, sg * d / 2, sg, f0, nF, fh, 0, { pitch });
+    for (const sg of [1, -1]) winGrid(s, d, sg * w / 2, sg, f0, nF, fh, 0, { pitch, rot: 1 });
+  }
+  return s;
+}
+// 屋突：樓梯間、水塔、通風機房（台灣校舍屋頂常見）
+function roofTop(k, x, y, z, w = 5, d = 4, h = 3.4, tanks = 2) {
+  const s = sub(k, x, y, z);
+  B(s, U.parapet, w, h, d, 0, 0, 0); B(s, U.baseDk, w + .3, .4, d + .3, 0, h, 0);
+  for (let i = 0; i < tanks; i++) C(s, '#dcdcd6', 1.05, 1.9, w / 2 + 1.8, 0, (i - (tanks - 1) / 2) * 2.5, 12);
+  if (tanks) B(s, '#9aa0a4', 3, .3, tanks * 2.5, w / 2 + 1.8, 0, 0);
+}
+// 五育樓南側門廊的世界座標（校門大道的終點）
+const PTU_DOOR = (() => {
+  const b = PTU.find(q => q.k === 'main'), [ax, az] = b.p[4], [bx, bz] = b.p[6];
+  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+  return [(ax + bx) / 2 - dz / L * 70, (az + bz) / 2 + dx / L * 70];
+})();
+// 五育樓：103×66 m 的對稱量體。中央高塔戴灰色人字屋頂（山牆有方格窗），兩側退一階，
+// 兩端各一座更高的方塔；長向立面有整片綠色玻璃帷幕直條。北側是低樓層翼（灰瓦斜屋頂
+// 講堂＋綠色屋頂平台＋灰石方塊），南側中央伸出門廊、正對校門。皆依空拍與街景照片。
+function wuyu(g, b) {
+  const [ax, az] = b.p[4], [bx, bz] = b.p[6];           // 北側長邊（約 103 m）
+  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+  const ry = Math.atan2(-dz, dx), nx = -dz / L, nz = dx / L; // 本地 +z 的世界方向＝朝西南（校門側）
+  const D = 66, hd = D / 2;
+  const k = sub(g, (ax + bx) / 2 + nx * hd, 0, (az + bz) / 2 + nz * hd, ry);
+  const fh = 3.5, PH = 3 * fh + 1.4;                    // 裙樓 3 層
+  const zF = hd, zB = -hd, zS = hd - 19;                // 南（校門側）、北、主樓南緣
+  const dM = zS - zB, zM = (zS + zB) / 2;               // 主樓進深與中心（低樓層翼留在南側）
+  const hM = 9 * fh + 1.2, hC = 11 * fh + 1.4, hT = 12.4 * fh + 1.8;
+
+  // 裙樓：整個基地的深灰石材基座，頂部一圈連續窗帶與深挑簷
+  B(k, U.base, L, PH, D, 0, 0, 0);
+  B(k, U.baseDk, L + .3, 1.6, D + .3, 0, 0, 0);
+  for (const [zf, sg] of [[zF, 1], [zB, -1]]) {
+    winGrid(k, L - 1, zf, sg, 0, 2, fh, .6, { pitch: 3.6 });
+    B(k, U.win, L - 3, 1.9, .2, 0, PH - 2.9, zf + sg * .1);
+    B(k, U.frame, L - 3, .3, .9, 0, PH - 1.1, zf + sg * .45); // 挑簷
+    for (let x = -L / 2 + 3; x < L / 2 - 1; x += 3.6) B(k, U.frame, .3, 2.1, .3, x, PH - 3, zf + sg * .25);
+  }
+  for (const sg of [1, -1]) winGrid(k, D - 2, sg * L / 2, sg, 0, 3, fh, .6, { pitch: 3.6, rot: 1 });
+  B(k, U.parapet, L + .4, .9, D + .4, 0, PH - .4, 0);
+
+  // 主樓（兩側九層）、中央高塔（十一層）、兩端方塔（最高）
+  for (const s of [-1, 1]) {
+    const m = sub(k, s * 25.5, PH - .6, zM);                 // 中段：九層
+    B(m, U.stone, 17, hM, dM, 0, 0, 0);
+    B(m, U.parapet, 17.6, 1.2, dM + .6, 0, hM - .3, 0);
+    for (const [zf, sg] of [[dM / 2, 1], [-dM / 2, -1]]) winGrid(m, 17, zf, sg, 0, 9, fh, 0, { band: true });
+    roofTop(m, 0, hM - .5, -dM / 4, 5, 4, 3.2, 2);
+    const e = sub(k, s * 49, PH - .6, zM + 3);               // 兩端收尾：五層
+    B(e, U.stone2, 9, 5 * fh + 1, dM - 8, 0, 0, 0);
+    B(e, U.parapet, 9.6, 1.1, dM - 7.4, 0, 5 * fh + .4, 0);
+    for (const [zf, sg] of [[(dM - 8) / 2, 1], [-(dM - 8) / 2, -1]]) winGrid(e, 9, zf, sg, 0, 5, fh, 0, { band: true });
+  }
+  const ct = sub(k, 0, PH - .6, zM);
+  B(ct, U.stone, 34, hC, dM, 0, 0, 0);
+  B(ct, U.parapet, 34.6, 1.2, dM + .6, 0, hC - .3, 0);
+  for (const [zf, sg] of [[dM / 2, 1], [-dM / 2, -1]]) {
+    winGrid(ct, 10, zf, sg, 0, 11, fh, 0, { band: true }); // 中央綠帷幕兩側的窗
+    for (const s of [-1, 1]) { const c = sub(ct, s * 12, 0, 0); winGrid(c, 10, zf, sg, 0, 11, fh, 0, { band: true }); }
+  }
+  // 中央整片綠色玻璃帷幕（四～十一層）與其下方的淡青玻璃門廳
+  for (const [zf, sg] of [[dM / 2, 1], [-dM / 2, -1]]) {
+    B(ct, U.curtainDk, 11.4, 8 * fh, .3, 0, 3 * fh, zf + sg * .1);
+    for (let f = 3; f < 11; f++) B(ct, U.curtain, 10.4, fh - .5, .2, 0, f * fh + .25, zf + sg * .26);
+    for (const x of [-3.5, 0, 3.5]) B(ct, U.parapet, .35, 8 * fh, .34, x, 3 * fh, zf + sg * .3);
+    B(ct, U.glassPale, 11, 3 * fh - .6, .2, 0, .3, zf + sg * .2);
+  }
+  // 中央人字屋頂與山牆方格窗、屋頂排煙塔（空拍照）
+  const gw = 19, gl = 26;                                   // 屋脊前後向，山牆三角面正對長向立面
+  G(ct, U.roof, gw, 7.5, gl, 0, hC + .6, 0);
+  B(ct, U.roofDk, gw + .6, .5, gl + .5, 0, hC + .4, 0);
+  for (const [zf, sg] of [[gl / 2, 1], [-gl / 2, -1]]) {
+    B(ct, U.cream, 7.4, 5, .25, 0, hC + 1, zf * .99 + sg * .04);
+    for (const x of [-1.9, 0, 1.9]) for (const y of [1.8, 3.4]) B(ct, U.win, 1.3, 1.2, .16, x, hC + y, zf + sg * .16);
+  }
+  B(ct, U.parapet, 2.6, 4.6, 2.6, -5.8, hC + 5, 0); B(ct, U.baseDk, 3, .4, 3, -5.8, hC + 9.6, 0); // 排煙塔
+  // 綠色玻璃帷幕直條：主樓與中央塔交界處各一道，自裙樓頂通到女兒牆（空拍照最醒目的特徵）
+  for (const s of [-1, 1]) for (const [xo, cw] of [[18.5, 7], [32.5, 4.6]])
+    for (const [zf, sg] of [[zM + dM / 2, 1], [zM - dM / 2, -1]]) {
+      const c = sub(k, s * xo, PH - .6, zf);
+      B(c, U.curtainDk, cw + .6, hM + 1, .36, 0, 0, 0);
+      for (let f = 0; f < 9; f++) B(c, U.curtain, cw, fh - .5, .24, 0, f * fh + .35, sg * .12);
+      for (const x of cw > 6 ? [-2.2, 0, 2.2] : [-1.2, 1.2]) B(c, U.parapet, .3, hM + 1, .4, x, 0, sg * .14);
+    }
+  // 兩端方塔：比主樓高、立面是細密方窗，上段有一大格方窗，深灰石材腰帶
+  for (const s of [-1, 1]) {
+    const t = stoneBox(k, 15, 46, hT, s * 39.5, zM + 1, { f0: 0, nF: 12, fh, y0: PH - .6, pitch: 3.3 });
+    B(t, U.baseDk, 15.3, 4.2, 46.3, 0, 0, 0);
+    for (const [zf, sg] of [[23, 1], [-23, -1]]) { // 頂層的大方格窗
+      B(t, U.cream, 6, 5, .2, 0, hT - 7.4, zf * .999 + sg * .12);
+      for (const x of [-1.4, 1.4]) for (const y of [-1.1, 1.1]) B(t, U.win, 2.1, 1.8, .14, x, hT - 7.4 + 2.4 + y, zf + sg * .2);
+    }
+    for (const sg of [1, -1]) B(t, U.baseDk, .7, hT - 2, 46.4, sg * 7.6, 0, 0); // 塔角深色石柱
+    roofTop(t, 0, hT - .5, -15, 4.5, 4, 3, 2);
+  }
+  // 校門側低樓層翼（從大門望過去最先看到這一排）：正中央是灰色人字屋頂的大講堂，
+  // 山牆三角面正對校門大道；東側是裙樓頂的綠色防水層露台與灰石方塊，西側是米白色低翼
+  const sz0 = zF - 7, pr = PH + .55;                      // 低樓層翼帶的中心、裙樓屋頂面
+  const hall = sub(k, -2, 0, sz0 + 3);
+  B(hall, U.stone, 24, 15, 22, 0, 0, 0);
+  G(hall, U.roof, 24.6, 11, 22.6, 0, 15, 0);              // 從大門看到的山形屋頂
+  B(hall, U.roofDk, 1.2, 11.4, 1.2, 0, 15, 0);
+  for (const [zf, sg] of [[11.3, 1], [-11.3, -1]]) {
+    B(hall, U.cream, 11, 8, .22, 0, 15.2, zf * .99 + sg * .06);   // 山牆面的方格窗
+    for (const x of [-3, 0, 3]) for (const y of [1.8, 3.8, 5.8]) B(hall, U.win, 2, 1.5, .14, x, 15.2 + y, zf + sg * .17);
+    winGrid(hall, 24, zf, sg, 1, 3, 3.6, .5, { pitch: 3.6 });
+  }
+  for (const sg of [1, -1]) winGrid(hall, 22, sg * 12, sg, 1, 3, 3.6, .5, { pitch: 3.6, rot: 1 });
+  const po = sub(hall, 0, 0, 11);                         // 門廳：玻璃牆、柱列、雨庇與台階
+  B(po, U.base, 20, 4.6, 7, 0, 0, 0);
+  B(po, U.glassPale, 16.4, 4, 6.6, 0, .3, 0);
+  for (const x of [-8.6, -2.9, 2.9, 8.6]) B(po, U.cream, 1.4, 5.4, 1.4, x, 0, 2.6);
+  B(po, U.frame, 21.5, .5, 8.6, 0, 5.2, 1.4);
+  B(po, U.door, 6.4, 3.4, .3, 0, 0, 3.4);
+  for (let i = 0; i < 3; i++) B(po, '#cfcbc2', 20 - i * .6, .3, 1.6 + i * 1.6, 0, .75 - i * .25, 4 + i * .8);
+  sign(po, '國立屏東大學', 10, 1.5, 0, 6.2, 3.3, '#efece4', '#4a5a52');
+  const deck = sub(k, 26, 0, sz0 - 3);                    // 裙樓頂的綠色防水層露台（空拍照最醒目）
+  B(deck, U.deck, 24, .3, 17, 0, pr, 0);
+  for (const [x, z, w2, d2] of [[0, 8.7, 25, .7], [0, -8.7, 25, .7], [12.7, 0, .7, 18], [-12.7, 0, .7, 18]])
+    B(deck, U.parapet, w2, 1.1, d2, x, pr, z);
+  B(deck, U.stone2, 6.5, 3.4, 5, 8, pr, -4, 0);           // 露台上的機房
+  const nb = stoneBox(k, 15, 19, 15.5, 44, sz0 + 1, { f0: 0, nF: 4, fh: 3.5, wall: U.stone2 });
+  roofTop(nb, 0, 15, 0, 4.4, 4, 3, 2);
+  const wb = sub(k, -32, 0, sz0 + 2);
+  B(wb, U.cream, 30, 10.5, 19, 0, 0, 0);
+  B(wb, U.trim, 30.5, .7, 19.5, 0, 10.1, 0); B(wb, U.deck, 28.6, .35, 17.6, 0, 10.5, 0);
+  for (const [zf, sg] of [[9.5, 1], [-9.5, -1]]) winGrid(wb, 30, zf, sg, 0, 3, 3.4, .3, { pitch: 3.3 });
+  for (const sg of [1, -1]) winGrid(wb, 19, sg * 15, sg, 0, 3, 3.4, .3, { pitch: 3.3, rot: 1 });
+  for (let x = -13; x <= 13; x += 4.4) B(wb, U.cream, 1, 3.4, 1, x, 0, 10.4); // 一樓柱廊
+}
+// 體育館：挑高一層、桶形屋頂與高側窗（校園地圖與空拍）
+function gymHall(g, b, info) {
+  const { k, w, d } = info, h = 11;
+  B(k, '#e9e4da', w, h, d, 0, 0, 0);
+  B(k, '#6f8aa6', w + .2, 1.1, d + .2, 0, h - 1.4, 0);
+  for (const sg of [1, -1]) {
+    for (let x = -w / 2 + 3; x < w / 2 - 1; x += 4.4) B(k, '#cfd6d2', 1, h - 3.2, .3, x, .4, sg * d / 2);
+    B(k, '#6c86a0', w - 2, 2.2, .18, 0, h - 4.2, sg * (d / 2 + .08));  // 高側窗帶
+    B(k, '#cfe1db', d - 3, 2, .18, sg * (w / 2 + .08), h - 4.2, 0, PI / 2);
+  }
+  G(k, '#8fa3b4', d + 1.6, 9, w + 1.2, 0, h - 1.2, 0, PI / 2);          // 人字屋頂
+  B(k, '#7c92a5', d + 2, .5, w + 1.6, 0, h - 1.3, 0);
+  B(k, '#dfe4e2', 2.4, 1.6, w * .6, 0, h + 6.4, 0);                     // 屋脊通風塔
+  B(k, '#9aacba', 2.8, .35, w * .6 + .4, 0, h + 8, 0);
+  B(k, '#f4f0e6', 9, 4.6, 2.6, 0, 0, d / 2 + 1);            // 門廳雨庇
+  B(k, '#6c86a0', 7.4, 3, .2, 0, .6, d / 2 + 2.3);
+  for (const x of [-4, 4]) B(k, '#e2ded2', .8, 4.6, .8, x, 0, d / 2 + 2);
+  sign(k, '體育館', 5, 1.3, 0, 5.4, d / 2 + 2.45, '#f4f2ec', '#3d5a74');
+}
+// 禮堂：人字瓦屋頂、正面柱廊與高窗
+function auditorium(g, b, info) {
+  const { k, w, d } = info, h = 11.5;
+  B(k, '#e8dcc8', w, h, d, 0, 0, 0);
+  B(k, '#cbbda4', w + .3, .8, d + .3, 0, h - .6, 0);
+  G(k, '#b5694a', d + 1.6, 8.5, w + 1, 0, h, 0, PI / 2);
+  B(k, '#9c5a3f', d + 2, .5, w + 1.4, 0, h - .2, 0);
+  for (const sg of [1, -1]) {
+    for (let x = -w / 2 + 4; x < w / 2 - 2; x += 6) { // 高窗
+      B(k, '#f4efe4', 3.2, 6.6, .2, x, 2.4, sg * (d / 2 + .05));
+      B(k, '#6c86a0', 2.4, 5.8, .14, x, 2.8, sg * (d / 2 + .16));
+    }
+    B(k, '#d3c4a8', w + .2, .5, .5, 0, 9.4, sg * (d / 2 + .2));
+  }
+  const p = sub(k, 0, 0, d / 2 + 3);                         // 正面柱廊
+  B(p, '#f1e8d6', 16, 7.6, 6.4, 0, 0, 0);
+  for (const x of [-6.5, -2.2, 2.2, 6.5]) C(p, '#faf4e8', .7, 7.6, x, 0, 2.8, 10);
+  B(p, '#b5694a', 17.5, 1, 7.4, 0, 7.4, 0); G(p, '#b5694a', 7.4, 2.6, 17.5, 0, 8.4, 0);
+  B(p, '#6d5a48', 5.2, 4.4, .3, 0, 0, 3.1);
+  sign(p, '禮堂', 4.4, 1.3, 0, 5.4, 3.3, '#f6f1e4', '#8a4a33');
+}
+// 學生宿舍與餐廳：長條形量體分成東段宿舍（六層陽台單元）與西段餐廳（四層），
+// 中間以樓梯間相接，屋頂滿佈不鏽鋼水塔（台灣校園宿舍常見）
+function dormBld(g, b, { k, w, d }) {
+  const fh = 3.2, cut = w * .34;                                   // 西段＝餐廳
+  const seg = [[-w / 2, cut, 4, '#f3e8d4'], [-w / 2 + cut, w - cut, 6, '#efe3cf']];
+  for (const [x0, len, nF, wall] of seg) {
+    const h = nF * fh + 1.1, m = sub(k, x0 + len / 2, 0, 0);
+    B(m, wall, len, h, d, 0, 0, 0);
+    B(m, '#b8a58a', len + .5, 1.2, d + .5, 0, h - .45, 0);         // 女兒牆
+    B(m, '#b7aa95', len + .25, 1.3, d + .25, 0, 0, 0);             // 基座
+    for (const sg of [1, -1]) {
+      for (let f = 0; f < nF; f++) {
+        const y = f * fh;
+        for (let x = -len / 2 + 2.6; x < len / 2 - 1.6; x += 4.2) {
+          B(m, '#6c86a0', 2.4, 1.7, .14, x, y + 1.1, sg * (d / 2 + .04));
+          B(m, '#f6f2e8', 3.5, .25, .95, x, y + 2.9, sg * (d / 2 + .42));   // 窗楣遮陽
+          if (nF > 4) { B(m, '#e6dcc8', 3.5, 1.05, .25, x, y + .1, sg * (d / 2 + .55)); B(m, '#cdbfa6', 3.5, .14, .6, x, y, sg * (d / 2 + .42)); }
+        }
+        B(m, '#ddd0b6', len, .26, .18, 0, y + fh - .26, sg * (d / 2 + .06));
+      }
+      B(m, '#cfe1db', d - 3, 2.2, .14, sg * (len / 2 + .05), h / 2 - 1, 0, PI / 2); // 山牆高窗
+    }
+    for (let i = 0; i < Math.max(1, Math.round(len / 34)); i++)
+      roofTop(m, (i - (Math.max(1, Math.round(len / 34)) - 1) / 2) * 34, h - .5, d * .18, 5, 4.4, 3, 4);
+  }
+  const sc = sub(k, -w / 2 + cut, 0, 0);                            // 兩段交界的樓梯間
+  B(sc, '#e3d8c2', 7, 6 * fh + 4, d + 1.4, 0, 0, 0);
+  B(sc, '#b8a58a', 7.5, 1.1, d + 1.9, 0, 6 * fh + 3.4, 0);
+  for (const sg of [1, -1]) for (let f = 0; f < 6; f++) B(sc, '#cfe1db', 4.4, 2.4, .14, 0, f * fh + .9, sg * (d / 2 + .75));
+  B(k, '#f1e6d2', 14, 4.2, 5, w / 2 - 12, 0, d / 2 + 2.4);          // 餐廳／宿舍出入口雨庇
+  B(k, '#b8a58a', 15, .5, 5.6, w / 2 - 12, 4.2, d / 2 + 2.4);
+}
+// 教學樓（人文館、教學科技館）：米白牆、逐層水平遮陽板與直櫺、一樓騎樓
+function teachBld(g, b, info) {
+  const { k, w, d } = info, fh = 3.5, nF = b.lv, h = nF * fh + 1.2;
+  B(k, '#f1ebe0', w, h, d, 0, 0, 0);
+  B(k, '#cbbfa8', w + .4, 1.2, d + .4, 0, h - .5, 0);
+  B(k, '#b2a894', w + .2, 1.1, d + .2, 0, 0, 0);
+  for (const sg of [1, -1]) {
+    for (let f = 0; f < nF; f++) {
+      const y = f * fh;
+      B(k, '#6c86a0', w - 2.2, 1.9, .14, 0, y + 1.05, sg * (d / 2 + .04));
+      for (let x = -w / 2 + 1.8; x < w / 2 - 1; x += 2.6) B(k, '#faf6ee', .3, 2.1, .28, x, y + .95, sg * (d / 2 + .14));
+      B(k, '#e8e0cd', w + .25, .22, .8, 0, y + fh - .5, sg * (d / 2 + .35)); // 遮陽板
+      if (f) B(k, '#d7cbb2', w + .2, .3, .18, 0, y - .2, sg * (d / 2 + .08));
+    }
+    for (let x = -w / 2 + 2; x < w / 2 - 1; x += 5.2) B(k, '#efe9dd', .7, 3.5, .7, x, 0, sg * (d / 2 + .55)); // 騎樓柱
+    B(k, '#e8e0cd', w + .3, .35, 1.5, 0, 3.5, sg * (d / 2 + .5));
+    for (let f = 0; f < nF; f++) B(k, '#cfe1db', 2, 2.3, .14, 0, f * fh + .9, sg * (w / 2 + .05), PI / 2);
+  }
+  roofTop(k, -w / 4, h - .6, d * .12, 5, 4.2, 3.2, 2); roofTop(k, w / 4, h - .6, -d * .12, 4, 3.6, 2.6, 3);
+}
+// 小東樓：兩層、灰瓦斜屋頂的老校舍
+function houseBld(g, b, info) {
+  const { k, w, d } = info, h = 7.4;
+  B(k, '#e3d6c2', w, h, d, 0, 0, 0);
+  G(k, '#8a6f5a', d + 1.4, 4.2, w + 1, 0, h, 0, PI / 2);
+  B(k, '#7a6150', d + 1.8, .4, w + 1.4, 0, h - .1, 0);
+  for (const sg of [1, -1]) for (let f = 0; f < 2; f++) {
+    for (let x = -w / 2 + 2.2; x < w / 2 - 1; x += 3.4) B(k, '#6c86a0', 1.8, 1.6, .14, x, f * 3.5 + 1, sg * (d / 2 + .04));
+    B(k, '#efe6d6', w + .2, .22, .6, 0, f * 3.5 + 2.9, sg * (d / 2 + .25));
+  }
+  B(k, '#6d5a48', 2.4, 2.6, .25, 0, 0, d / 2 + .1);
 }
 function university(g) {
   for (const b of PTU) {
-    const [wall, roof] = PTU_STYLE[b.k], fh = b.k === 'gym' ? 7 : b.k === 'hall' ? 6.5 : b.k === 'main' ? 3.7 : 3.4, h = Math.max(3.2, b.lv * fh);
-    extrudePoly(g, b.p, .5, '#b9b0a2');
-    extrudePoly(g, b.p, h, wall);
-    extrudePoly(g, b.p, .7, roof, h);
-    // 窗帶：每條邊、每層一圈（依多邊形轉向決定外側）
-    const A = b.p.reduce((s, [x, z], i) => { const [x2, z2] = b.p[(i + 1) % b.p.length]; return s + x * z2 - x2 * z; }, 0);
-    const sg = A > 0 ? 1 : -1, n = b.p.length;
-    for (let i = 0; i < n; i++) {
-      const [x1, z1] = b.p[i], [x2, z2] = b.p[(i + 1) % n], dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz);
-      if (L < 5) continue;
-      const nx = sg * dz / L, nz = -sg * dx / L, ry = Math.atan2(-dz, dx), mx = (x1 + x2) / 2 + nx * .1, mz = (z1 + z2) / 2 + nz * .1;
-      if (b.k === 'gym' || b.k === 'hall') { B(g, '#6c86a0', L - 2, 2, .15, mx, 3.5, mz, ry); continue; }
-      const nf = Math.max(1, Math.round(b.lv));
-      for (let f = 0; f < nf; f++) {
-        B(g, '#6c86a0', L - 1.6, 1.5, .15, mx, f * fh + 1.2 + (f ? 0 : .5), mz, ry);
-        if (f > 0) B(g, '#faf6ee', L, .22, .45, mx + nx * .12, f * fh - .1 + .5, mz + nz * .12, ry);
-      }
-    }
-    if (b.k === 'main') wuyu(g, b, sg, h, fh);
+    const info = obb(g, b.p);                               // 最小面積外接矩形當作量體框架
+    extrudePoly(g, b.p, .45, '#b9b0a2');                    // 貼合 OSM 輪廓的基座
+    if (b.k === 'main') wuyu(g, b);
+    else if (b.k === 'gym') gymHall(g, b, info);
+    else if (b.k === 'hall') auditorium(g, b, info);
+    else if (b.k === 'dorm') dormBld(g, b, info);
+    else if (b.k === 'teach') teachBld(g, b, info);
+    else if (b.k === 'house') houseBld(g, b, info);
+    else guardBld(g, b, info);
   }
-  const gd = PTU.find(b => b.k === 'guard'), mn = PTU.find(b => b.k === 'main');
-  if (gd && mn) { // 校門：白色磁磚門牌樓，朝向五育樓正門
-    const gx = gd.p.reduce((t, q) => t + q[0] / gd.p.length, 0), gz = gd.p.reduce((t, q) => t + q[1] / gd.p.length, 0);
-    const ux = 6.5 - gx, uz = 52 - gz, ul = Math.hypot(ux, uz), dx = uz / ul, dz = -ux / ul; // 門牌樓橫向（垂直於進校方向）
-    const k = sub(g, gx - ux / ul * 14, 0, gz - uz / ul * 14, Math.atan2(-dz, dx));
-    const wt = '#f1efe9';
-    for (const sx of [-1, 1]) { B(k, wt, 5, 13, 4.6, sx * 10.5, 0, 0); B(k, '#d9d6cf', 5.4, .6, 5, sx * 10.5, 12.8, 0); }
-    B(k, wt, 26, 3.6, 4.6, 0, 9.4, 0); // 招牌樑
-    for (let x = -10.4; x <= 10.4; x += 2.6) B(k, '#5d6a63', 1.6, 1.3, .2, x, 7.6, 2.3); // 樑下一排小方窗
-    B(k, wt, 26, 1.9, 4.6, 0, 7.1, 0);
-    sign(k, '國立屏東大學', 17, 3, 1.5, 10.1, 2.35, '#f4f2ec', '#c9962b');
-    C(k, '#f5b800', 1.5, .3, -8.6, 10.2, 2.5, 18).rotation.x = PI / 2; K(k, '#2c6cb0', 1.4, 2, -8.3, 9, 2.4, 3, 0);
-    B(k, '#ffd23f', .3, 6, .3, 7.6, 0, 3.4); B(k, '#ffd23f', 3.6, .6, .1, 7.6, 5.4, 3.4); // 黃色柵欄桿
-    B(k, '#cfd4d6', 20, .12, 5, 0, 0, 0);
+  ptuGate(g);
+  campusGreen(g);
+  bake(g);                                                  // 合併同材質網格，校園一共上萬個小方塊
+}
+// 警衛室：小方亭、四面玻璃、深灰平頂與出簷
+function guardBld(g, b, { k, w, d }) {
+  B(k, '#f4eee4', w, 3.4, d, 0, 0, 0);
+  for (const sg of [1, -1]) {
+    B(k, '#9fd7ee', w - 1.6, 1.5, .14, 0, 1.3, sg * (d / 2 + .05));
+    B(k, '#9fd7ee', d - 1.6, 1.5, .14, sg * (w / 2 + .05), 1.3, 0, PI / 2);
   }
-  // 校園綠樹：沿校舍外側分散，避開其他校舍
-  const inb = (x, z) => PTU.some(b => { const xs = b.p.map(p => p[0]), zs = b.p.map(p => p[1]); return x > Math.min(...xs) - 5 && x < Math.max(...xs) + 5 && z > Math.min(...zs) - 5 && z < Math.max(...zs) + 5; });
+  B(k, '#8a6f5a', w + 1.6, .45, d + 1.6, 0, 3.4, 0);
+  B(k, '#6d5a48', w + 1.2, .2, d + 1.2, 0, 3.85, 0);
+}
+// 以最小面積外接矩形求量體框架：回傳對齊長邊的子群組與長、寬
+function obb(g, p) {
+  const n = p.length;
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % n], Le = Math.hypot(x2 - x1, z2 - z1);
+    if (Le < .5) continue;
+    const a = Math.atan2(-(z2 - z1), x2 - x1), ca = Math.cos(a), sa = Math.sin(a);
+    const lx = p.map(([x, z]) => x * ca - z * sa), lz = p.map(([x, z]) => x * sa + z * ca);
+    const w = Math.max(...lx) - Math.min(...lx), d = Math.max(...lz) - Math.min(...lz);
+    if (!best || w * d < best.w * best.d) best = { a, ca, sa, w, d, mx: (Math.max(...lx) + Math.min(...lx)) / 2, mz: (Math.max(...lz) + Math.min(...lz)) / 2 };
+  }
+  let { a, ca, sa, w, d, mx, mz } = best;
+  if (d > w) { a -= PI / 2; [w, d] = [d, w]; [mx, mz] = [mz, -mx]; ca = Math.cos(a); sa = Math.sin(a); } // 本地 +x 一律沿長邊
+  return { k: sub(g, mx * ca + mz * sa, 0, -mx * sa + mz * ca, a), w, d };
+}
+// 校門：白色石材門樓，橫樑上是校徽與「國立屏東大學」，右柱掛「民生校區」直式校牌（依實景照）
+function ptuGate(g) {
+  const gd = PTU.find(b => b.k === 'guard');
+  const gx = gd.p.reduce((t, q) => t + q[0] / gd.p.length, 0), gz = gd.p.reduce((t, q) => t + q[1] / gd.p.length, 0);
+  const ux = PTU_DOOR[0] - gx, uz = PTU_DOOR[1] - gz, ul = Math.hypot(ux, uz); // 由警衛室指向五育樓門廊
+  const ex = ux / ul, ez = uz / ul, dx = ez, dz = -ex;                 // e：進校方向，d：門樓橫向
+  const k = sub(g, gx - ex * 15, 0, gz - ez * 15, Math.atan2(-dz, dx));
+  const wt = '#f1efe9', wt2 = '#e2dfd7', gy = '#cfcbc2';
+  for (const sx of [-1, 1]) {   // 兩支方柱：分段退縮的頂冠
+    B(k, wt, 5.4, 10.6, 5, sx * 11, 0, 0);
+    B(k, wt2, 6, .5, 5.6, sx * 11, 10.4, 0); B(k, wt, 5.6, 1.5, 5.2, sx * 11, 10.9, 0);
+    B(k, wt2, 6.2, .45, 5.8, sx * 11, 12.4, 0);
+    for (const sz of [1, -1]) B(k, gy, 3.4, 6.4, .14, sx * 11, 1.6, sz * 2.55);  // 柱身淺凹面
+  }
+  B(k, wt, 28, 4.4, 4.4, 0, 8, 0);                                     // 招牌橫樑
+  B(k, wt2, 29, .5, 5, 0, 12.4, 0); B(k, wt, 28.4, 1.5, 4.6, 0, 12.9, 0); B(k, wt2, 29.4, .45, 5.2, 0, 14.4, 0);
+  B(k, wt2, 28.2, .5, 4.8, 0, 7.6, 0);
+  for (let x = -12; x <= 12; x += 2.4) B(k, gy, 1.5, 1.1, .16, x, 6.3, 2.25);    // 樑下一排凹格
+  B(k, wt, 28, 1.3, 4.4, 0, 5.1, 0);
+  for (const sz of [1, -1]) {
+    const fy = sz > 0 ? 0 : PI;                                          // 背面要轉 180°，否則是鏡像字
+    sign(k, '國立屏東大學', 12.4, 2.5, sz * 2.8, 10.1, sz * 2.3, '#f2f0ea', '#3a3a38', fy);
+    sign(k, 'National Pingtung University', 11.6, 1.3, sz * 2.8, 8.4, sz * 2.3, '#f2f0ea', '#6b6a66', fy);
+    const e = sub(k, sz * -6.2, 10.1, sz * 2.3);                                       // 校徽：藍框白底、黃日與藍色山形
+    for (const [c, r, zo] of [['#2c6cb0', 1.62, .04], ['#f5f3ec', 1.36, .1]])
+      add(e, CYL(20), c, 0, 0, sz * zo, r, .05, r, 0, PI / 2, 0);
+    add(e, CYL(16), '#f5b800', 0, .5, sz * .16, .58, .05, .58, 0, PI / 2, 0);
+    for (const [ox, bw, hh] of [[-.42, 1.5, 1.2], [.52, 1.1, .85]]) add(e, PYR, '#2c6cb0', ox, -1.05, sz * .18, bw, hh, .05);
+    B(e, '#2c6cb0', 2.5, .22, .05, 0, -1.1, sz * .2);
+    B(k, '#f2f0ea', 2.9, 8.4, .2, sz * 11, 1.6, sz * 2.62);                          // 柱面直式校牌
+    '民生校區'.split('').forEach((c, i) => sign(k, c, 2, 2, sz * 11, 8.4 - i * 2.05, sz * 2.74, '#f2f0ea', '#3a3a38', fy));
+  }
+  B(k, gy, 30, .25, 14, 0, 0, 0);                                      // 門前鋪面
+  for (const sx of [-1, 1]) { B(k, '#ffd23f', .28, 5.5, .28, sx * 8.2, 0, 4.2); B(k, '#ffd23f', 3.4, .5, .12, sx * 8.2, 4.9, 4.2); }
+  for (const sx of [-1, 1]) { C(k, '#f0f0ec', .5, 1, sx * 4.4, 0, 4.6, 12); C(k, '#d23b2e', .55, .18, sx * 4.4, 1, 4.6, 14); }
+  // 校門大道：鋪面、兩側行道樹與路燈，直通五育樓門廊
+  const mid = sub(g, gx + ex * (ul / 2 - 10), 0, gz + ez * (ul / 2 - 10), Math.atan2(-dz, dx));
+  B(mid, '#cfcbc2', 17, .18, ul - 10, 0, .06, 0);
+  for (let t = 14; t < ul - 24; t += 12) for (const q of [-1, 1]) {
+    tree(g, gx + ex * t + dx * q * 14, gz + ez * t + dz * q * 14, 1.3, (t / 12 | 0) % 3 === 1 ? 1 : 0);
+    const lp = sub(g, gx + ex * t + dx * q * 9.4, 0, gz + ez * t + dz * q * 9.4);
+    C(lp, '#5b6268', .17, 4.6, 0, 0, 0, 8); S(lp, '#fff3c0', .42, 0, 4.8, 0, .8);
+  }
+}
+// 校園綠化：校舍周邊與大道兩側的喬木，避開校舍本體與校門大道
+function campusGreen(g) {
+  const box = PTU.map(b => {
+    const xs = b.p.map(p => p[0]), zs = b.p.map(p => p[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  });
+  const dist = (x, z) => Math.min(...box.map(([x0, x1, z0, z1]) =>
+    Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))));
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0, k = 0; i < 400 && k < 36; i++) {
-    const x = -150 + rnd() * 300, z = -115 + rnd() * 215;
-    if (!inb(x, z) && Math.abs(x) + Math.abs(z) < 230) { tree(g, x, z, 1.3, k % 3 === 0 ? 1 : 0); k++; }
+  for (let i = 0, k = 0; i < 900 && k < 48; i++) {
+    const x = -170 + rnd() * 420, z = -200 + rnd() * 370, d = dist(x, z);
+    if (d < 7 || d > 48) continue;                          // 太靠校舍或離開校園範圍就不種
+    if (Math.hypot(x - PTU_DOOR[0], z - PTU_DOOR[1]) < 30) continue;   // 讓出門廊前廣場
+    tree(g, x, z, 1.15 + rnd() * .4, k % 4 === 0 ? 1 : k % 7 === 0 ? 2 : 0); k++;
   }
 }
 

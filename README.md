@@ -14,6 +14,7 @@
 | `data/terrain.json` | 由 `scripts/build_terrain.py` 產生的外圍地形（大武山山脈、屏東平原、高屏溪、橋樑） |
 | `raw/*.json` | 從 OpenStreetMap（Overpass API）下載的原始資料 |
 | `raw/terrain/*.png` | AWS Terrain Tiles 高度圖（zoom 11） |
+| `scripts/build_ptu.py` | 把屏東大學民生校區的 OSM 校舍輪廓寫進 `js/models.js` 的 `PTU`（量體分節與開窗依實景與空拍照片手調） |
 | `scripts/build_map.py` | 把原始資料轉成 `map.json`，並補上透天厝、樹與巴士路線 |
 | `scripts/build_terrain.py` | 把高度圖與區域資料轉成 `terrain.json`（城市範圍壓平、山區略為誇張 1.12 倍） |
 
