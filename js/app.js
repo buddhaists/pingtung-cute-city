@@ -1021,8 +1021,11 @@ function select(id, opts = {}) {
 // ---------------- 鏡頭飛行 ----------------
 let fly = null;
 function flyTo(id, zoom) {
-  const p = LM[id].pos;
-  flyToPos(new THREE.Vector3(p.x, 0, p.z), zoom ?? (['victory', 'tobacco', 'station', 'countypark', 'library', 'theater', 'yokebridge'].includes(id) ? 3.2 : 4.2));
+  const { pos: p, g, lm } = LM[id];
+  const z = zoom ?? (['victory', 'tobacco', 'station', 'countypark', 'library', 'theater', 'yokebridge'].includes(id) ? 3.2 : 4.2);
+  // 大門在模型正面（+Z 朝向）：鏡頭繞到正面，以俯瞰角度對準大門
+  const ry = g.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), r = (lm.clear || 30) * .4;
+  flyToPos(new THREE.Vector3(p.x + fx * r, 0, p.z + fz * r), z, 1300, .8, ry);
 }
 function flyToPos(target, zoom, dur = 1300, phi, theta) {
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
