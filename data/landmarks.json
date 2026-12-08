@@ -381,14 +381,33 @@
 "id": "ptu",
 "cat": "campus",
 "model": "university",
-"clear": 62,
+"clear": 70,
 "name": "國立屏東大學（民生校區）",
 "en": "National Pingtung University",
 "emoji": "🎓",
-"lat": 22.66622,
-"lon": 120.50525,
-"desc": "2014 年由國立屏東教育大學與國立屏東商業技術學院合併成立，在屏東市有民生、屏師、屏商等校區。民生校區就在屏東演藝廳旁邊。",
-"descEn": "Formed in 2014 by merging National Pingtung University of Education and National Pingtung Institute of Commerce. The Minsheng campus sits next to the Performing Arts Center."
+"lat": 22.6658,
+"lon": 120.5045,
+"desc": "民生校區位在屏東演藝廳西北側，校舍依實際位置擺放：中央的五育樓、人文館與教學科技館圍出校園核心，西側是體育館和禮堂，東北角是學生宿舍與餐廳，旁邊的迎曦湖和球場也都標出來。2014 年由屏東教育大學與屏東商業技術學院合併成立。",
+"descEn": "The Minsheng campus sits northwest of the Performing Arts Center. Buildings follow their real footprints: Wuyu Hall, the Humanities and Teaching-Technology buildings form the core, with the gym and auditorium to the west, dorms and dining hall to the northeast, and Yingxi Lake nearby. Formed in 2014 by merging two Pingtung institutions.",
+"clearPath": [
+[
+22.666252,
+120.503429
+],
+[
+22.666343,
+120.50596
+],
+[
+22.665619,
+120.504597
+],
+[
+22.664443,
+120.503994
+]
+],
+"rotY": 0
 },
 {
 "id": "fuxing",
