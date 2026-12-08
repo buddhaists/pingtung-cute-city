@@ -29,6 +29,7 @@ export const SHARED = {
   water: new THREE.MeshLambertMaterial({ color: '#72c6ec', transparent: true, opacity: .92 }),
   ledPink: new THREE.MeshLambertMaterial({ color: '#ffd9e8', emissive: '#ff6fae', emissiveIntensity: 0 }), // 萬年溪景觀橋橋腹光雕
   ledBlue: new THREE.MeshLambertMaterial({ color: '#e6f3ff', emissive: '#6fb6ff', emissiveIntensity: 0 }), // 頂棚藍白光
+  ledViolet: new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#b98bff', emissiveIntensity: 0 }), // 頂棚肋環：白天白色、夜間紫光
 };
 
 function add(g, geo, c, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0) {
@@ -724,22 +725,61 @@ function willow(g, x, z, s = 1) { // 垂柳
   add(g, ICO, '#9cc96b', x, 4.6 * s, z, 2.4 * s, 1.6 * s, 2.4 * s);
   for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2; C(g, '#a9d27a', .38 * s, 3 * s, x + Math.cos(a) * 1.9 * s, 1.6 * s, z + Math.sin(a) * 1.9 * s, 5); }
 }
-// 梭形網格羽翼：中心 c、平面方向角 yaw、仰角 pitch；長 L、寬 W、厚 T
-const WING_SKIN = new THREE.MeshLambertMaterial({ color: '#f3f5f7', transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
-const WING_NET = new THREE.MeshLambertMaterial({ color: '#ffffff', wireframe: true });
-const WING_GEO = new THREE.SphereGeometry(1, 28, 12);
-const RING = new THREE.TorusGeometry(1, .06, 4, 24);
-function wing(g, c, yaw, pitch, L, W, T) {
+// 景觀橋專用材質：平滑光影的白鋼、沿曲線拉出的斷面（頂點色）、半透明玻璃欄板與網格頂棚
+const BR_WHITE = new THREE.MeshLambertMaterial({ color: '#f7f8f9' });
+const BR_VC = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const BR_GLASS = new THREE.MeshLambertMaterial({ color: '#d8ecf3', transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false });
+const WING_SKIN = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false });
+const ROD = new THREE.CylinderGeometry(.7, 1, 1, 10).translate(0, .5, 0);
+// 由 a 往 b 的錐形圓柱（底半徑 r、頂端收細）
+function rod(g, a, b, r, m = BR_WHITE) {
+  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length();
+  const o = new THREE.Mesh(ROD, m); o.position.copy(A); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L));
+  o.scale.set(r, L, r); g.add(o); return o;
+}
+function tube(g, pts, r, m = BR_WHITE, closed = false, seg = 48) {
+  return add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), seg, r, 4, closed), m, 0, 0, 0, 1, 1, 1);
+}
+// 格點曲面 → 幾何（補上 uv 讓合併時屬性一致）
+function gridGeo(pos, nu, nv, col) {
+  const idx = [];
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  if (col) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+// 沿曲線拉出斷面：frame(u) 給中心點與橫向單位向量，prof(u) 給各段斷面 [{pts:[[橫向, 高], …], c 顏色 或 m 材質}]
+function sweep(g, N, frame, prof) {
+  const F = [], Pr = [];
+  for (let i = 0; i <= N; i++) { F.push(frame(i / N)); Pr.push(prof(i / N)); }
+  Pr[0].forEach((sg, si) => {
+    const n = sg.pts.length, pos = [], col = sg.m ? null : [], c = new THREE.Color(sg.c || '#ffffff');
+    for (let i = 0; i <= N; i++) for (const [o, y] of Pr[i][si].pts) {
+      const f = F[i]; pos.push(f.x + f.nx * o, f.y + y, f.z + f.nz * o); if (col) col.push(c.r, c.g, c.b);
+    }
+    const m = new THREE.Mesh(gridGeo(pos, N, n - 1, col), sg.m || BR_VC); m.castShadow = m.receiveShadow = true; g.add(m);
+  });
+}
+// 牛角形網格羽翼：中心 c、平面方向角 yaw、仰角 pitch；長 L、寬 W、厚 T，bend 是兩端上翹量
+// 外形為兩端尖細的梭形殼，白色鋼管斜向交織成菱形網格，加上周邊框、橫向肋環、底部主骨與頂部藍白光帶
+function horn(g, c, yaw, pitch, L, W, T, bend) {
   const w = sub(g, c[0], c[1], c[2], yaw), q = sub(w); q.rotation.z = pitch;
-  add(q, WING_GEO, WING_SKIN, 0, 0, 0, L / 2, T / 2, W / 2);
-  add(q, WING_GEO, WING_NET, 0, 0, 0, L / 2 + .05, T / 2 + .05, W / 2 + .05);
-  for (let i = -3; i <= 3; i++) { // 橫向肋環
-    const x = i / 4 * L / 2, r = Math.sqrt(1 - (x / (L / 2)) ** 2);
-    add(q, RING, '#ffffff', x, 0, 0, W / 2 * r, T / 2 * r, 1, PI / 2);
-  }
-  add(q, BOXC, '#ffffff', 0, -T / 2 + .15, 0, L * .82, .3, .4); // 底部主骨
-  add(q, BOXC, SHARED.ledBlue, 0, T / 2 - .1, 0, L * .7, .12, .25); // 頂部光帶
-  return q;
+  const P = (s, th, k = 1) => {
+    const r = Math.pow(Math.max(0, 1 - s * s), .6) * k;
+    return new THREE.Vector3(s * L / 2, bend * s * s + Math.sin(th) * T / 2 * r, Math.cos(th) * W / 2 * r);
+  };
+  const nu = 40, nv = 20, pos = [];
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const v = P(-1 + 2 * i / nu, j / nv * PI * 2); pos.push(v.x, v.y, v.z); }
+  add(q, gridGeo(pos, nu, nv), WING_SKIN, 0, 0, 0, 1, 1, 1);
+  const K = 9, line = f => { const pts = []; for (let i = 0; i <= 40; i++) pts.push(f(-.985 + 1.97 * i / 40)); return pts; };
+  for (let k = 0; k < K; k++) for (const d of [-1, 1]) tube(q, line(s => P(s, k / K * PI * 2 + d * s * PI * 1.7, 1.02)), .055);
+  for (const s0 of [-.72, -.45, -.18, .18, .45, .72]) { const pts = []; for (let j = 0; j < 16; j++) pts.push(P(s0, j / 16 * PI * 2, 1.03)); tube(q, pts, .09, SHARED.ledViolet, true, 32); }
+  for (const th of [0, PI]) tube(q, line(s => P(s, th, 1.04)), .13); // 兩側周邊框
+  tube(q, line(s => P(s * .88, -PI / 2, 1.04)), .24); // 底部主骨
+  tube(q, line(s => P(s * .82, PI / 2, 1.05)), .1, SHARED.ledBlue); // 頂部光帶
+  return { q, keel: s => P(s, -PI / 2, 1.04) };
 }
 // 依 Google 地圖定位（22.66498, 120.48359）與實景照片、空拍照重建：
 // 一條連續彎曲的橋面（全長約 255 m、寬約 3～8 m）。西端從勞工公園白色大樓（勞動暨青年發展處）
@@ -763,49 +803,63 @@ function yokebridge(g) {
     return [p.x - t.z * o, hAt(u) + y, p.z + t.x * o];
   };
   const ROAD = z => (z > -41 && z < -17) || (z > -12 && z < 4) || (z > 14 && z < 29); // 自由路、萬年溪、自立路
-  const N = 72, foot = [];
-  for (let i = 0; i < N; i++) {
-    const u0 = i / N, u1 = (i + 1) / N, w = wAt((u0 + u1) / 2);
-    foot.push(at(u0));
-    slab(s, '#f2f0ec', at(u0, 0, -.2), at(u1, 0, -.2), w, .4); // 橋面板
-    slab(s, '#c4876f', at(u0, 0, .02), at(u1, 0, .02), w - .9, .06); // 紅褐色鋪面
-    slab(s, '#d3d7da', at(u0, 0, -.7), at(u1, 0, -.7), w * .92, .6); // 船殼狀橋腹（三層收窄）
-    slab(s, '#c4c9cd', at(u0, 0, -1.2), at(u1, 0, -1.2), w * .7, .5);
-    slab(s, '#b8bdc2', at(u0, 0, -1.6), at(u1, 0, -1.6), w * .42, .4);
-    slab(s, SHARED.ledPink, at(u0, 0, -1.83), at(u1, 0, -1.83), w * .3, .08); // 橋腹光雕
+  // 橋身：沿曲線連續拉出的斷面——紅褐鋪面、白色緣石與微外傾的白色側板（側板中段一道 LED 光帶）、
+  // 銀灰色縱向分條的船殼橋腹（底部光雕帶），兩側玻璃欄板與白色扶手
+  const frame = u => { const p = curve.getPointAt(u), t = curve.getTangentAt(u); return { x: p.x, y: hAt(u), z: p.z, nx: -t.z, nz: t.x }; };
+  const BELLY = [[1, -.62], [.86, -1.05], [.66, -1.42], [.4, -1.7], [.13, -1.86]];
+  sweep(s, 200, frame, u => {
+    const h = wAt(u) / 2, segs = [];
     for (const k of [-1, 1]) {
-      const o = k * (w / 2 - .12);
-      slab(s, '#ffffff', at(u0, o, 1.15), at(u1, o, 1.15), .14, .14); // 扶手
-      slab(s, '#e4eaed', at(u0, o, .55), at(u1, o, .55), .05, .85); // 網狀欄杆
-      const p = at(u0, o); B(s, '#ffffff', .12, 1.2, .12, p[0], p[1], p[2]);
+      segs.push({ c: '#f6f6f3', pts: [[k * (h - .35), .03], [k * (h - .35), .17], [k * h, .17], [k * (h + .08), -.2], [k * h, -.62]] }); // 緣石＋側板
+      segs.push({ m: SHARED.ledPink, pts: [[k * (h + .1), -.25], [k * (h + .085), -.34]] }); // 側板光帶
+      for (let i = 0; i < BELLY.length - 1; i++) segs.push({ c: i % 2 ? '#dfe3e7' : '#eef1f4', pts: [BELLY[i], BELLY[i + 1]].map(([o, y]) => [k * o * h, y]) });
+      segs.push({ m: BR_GLASS, pts: [[k * (h - .16), .25], [k * (h - .16), 1.05]] }); // 玻璃欄板
+      const o = k * (h - .16); // 扶手與下橫桿（方管）
+      for (const y of [1.08, .17]) segs.push({ c: '#ffffff', pts: [[o - .07, y], [o + .07, y], [o + .07, y + .12], [o - .07, y + .12], [o - .07, y]] });
     }
-    if (i % 4 === 2) { // 路燈（橋的左側）
-      const q = at(u0, -(w / 2 + .05)); C(s, '#eef0f2', .09, 3.6, q[0], q[1], q[2], 6);
-      B(s, '#eef0f2', .9, .12, .2, q[0], q[1] + 3.6, q[2]); S(s, SHARED.bulb, .3, q[0], q[1] + 3.5, q[2]);
+    segs.push({ c: '#c4876f', pts: [[-(h - .35), .03], [h - .35, .03]] }); // 紅褐色鋪面
+    segs.push({ m: SHARED.ledPink, pts: [[-.13 * h, -1.87], [.13 * h, -1.87]] }); // 橋腹底部光雕
+    return segs;
+  });
+  const N = Math.round(L / 2), foot = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, w = wAt(u), t = curve.getTangentAt(u), ry = Math.atan2(-t.z, t.x);
+    foot.push(at(u));
+    for (const k of [-1, 1]) { const p = at(u, k * (w / 2 - .16)); B(s, '#ffffff', .1, 1.15, .1, p[0], p[1] + .1, p[2], ry); } // 欄杆立柱
+    if (i % 2 === 0 && i > 2 && i < N - 2) { const p = at(u, 0, .04); B(s, '#f4ede1', 1.6, .03, .14, p[0], p[1], p[2], ry); } // 中央分隔虛線
+    if (i % 9 === 4) { // 路燈（橋的左側，弧形燈臂）
+      const q = at(u, -(w / 2 + .05)), r = at(u, -(w / 2 - .9), 3.7);
+      rod(s, q, [q[0], q[1] + 3.6, q[2]], .09); rod(s, [q[0], q[1] + 3.5, q[2]], r, .05);
+      S(s, SHARED.bulb, .28, r[0], r[1] - .1, r[2]);
     }
-    // 成束斜張的白色細柱（避開道路與溪面）
-    const p = at(u0), h = p[1];
-    if (i % 6 === 3 && h > 2 && !ROAD(p[2])) {
-      const t = curve.getTangentAt(u0);
-      for (const k of [-1, 0, 1]) slab(s, '#f4f5f6', [p[0] + t.x * k * 1.8 - t.z * k * .8, 0, p[2] + t.z * k * 1.8 + t.x * k * .8], [p[0], h - 1.7, p[2]], .45, .45);
+    // 成束斜張的白色錐形細柱（避開道路與溪面）
+    const p = at(u), hh = p[1];
+    if (i % 12 === 6 && hh > 2 && !ROAD(p[2])) {
+      for (const k of [-1, 0, 1]) rod(s, [p[0] + t.x * k * 1.8 - t.z * k * .8, 0, p[2] + t.z * k * 1.8 + t.x * k * .8], [p[0] - t.z * k * .4, hh - 1.75, p[2] + t.x * k * .4], .26);
+      C(s, '#e6e2da', 1.6, .25, p[0], 0, p[2], 12); // 墩座
     }
   }
-  // 溪岸兩側的主墩束（照片中在溪岸與路邊）
+  // 溪岸兩側的主墩束（照片中在溪岸與路邊）＋向上打光的全彩投光燈
   for (const z of [-14.5, 6.5]) {
     const u = uOf([z < 0 ? 1.5 : -1, z]), p = at(u);
-    for (const [dx, dz] of [[-2.2, -1], [2.2, -1], [-1.2, 1.6], [1.2, 1.6]]) slab(s, '#f4f5f6', [p[0] + dx, 0, p[2] + dz], [p[0] + dx * .25, p[1] - 1.7, p[2] + dz * .25], .5, .5);
+    C(s, '#e6e2da', 3, .3, p[0], 0, p[2], 14);
+    for (const [dx, dz] of [[-2.2, -1], [2.2, -1], [-1.2, 1.6], [1.2, 1.6]]) {
+      rod(s, [p[0] + dx, 0, p[2] + dz], [p[0] + dx * .25, p[1] - 1.75, p[2] + dz * .25], .36);
+      B(s, SHARED.ledBlue, .5, .3, .5, p[0] + dx * 1.3, .2, p[2] + dz * 1.3);
+    }
   }
-  // 兩片網格羽翼頂棚：西側一片高高上翹（指向勞工公園大樓），東側一片較平（沿溪往東北）
+  // 兩片牛角形網格羽翼頂棚：西側一片高高上翹（指向勞工公園大樓），東側一片較平（沿溪往東北）
   {
     const y = hAt(uC);
-    const a = wing(s, [5.5, y + 9.5, -16.6], 1.16, .4, 30, 7.5, 3.4); // 往西北（自由路上方）上翹
-    const b = wing(s, [-1.5, y + 6, 11.9], -1.671, .12, 26, 6.5, 2.8); // 往東南（自立路方向）較平
-    // V 形斜撐：從橋面兩側撐到羽翼底部
-    const strut = (q, xs) => { g.updateMatrixWorld(true);
-      for (const x of xs) { const v = q.localToWorld(new THREE.Vector3(x, -1.2, 0)); s.worldToLocal(v);
-        const base = at(uOf([v.x, v.z]));
-        for (const k of [-1, 1]) slab(s, '#f4f5f6', [base[0] + k * 1.3, base[1], base[2] + k * .6], [v.x, v.y, v.z], .35, .35); } };
-    strut(a, [-6, 4]); strut(b, [-5, 5]);
+    const a = horn(s, [5.5, y + 8.6, -16.6], 1.16, .4, 31, 7.8, 3.2, 2.2); // 往西北（自由路上方）上翹
+    const b = horn(s, [-1.5, y + 5.6, 11.9], -1.671, .12, 27, 6.8, 2.7, 1.6); // 往東南（自立路方向）較平
+    // V 形斜撐：從橋面兩側撐到羽翼底部主骨，主骨下加一顆白色節點
+    const strut = (h, ss) => { g.updateMatrixWorld(true);
+      for (const sv of ss) { const v = h.q.localToWorld(h.keel(sv)); s.worldToLocal(v);
+        const uu = uOf([v.x, v.z]), base = at(uu), w = wAt(uu), t = curve.getTangentAt(uu);
+        for (const k of [-1, 1]) rod(s, [base[0] - t.z * k * (w / 2 - .5), base[1] + .1, base[2] + t.x * k * (w / 2 - .5)], [v.x, v.y - .2, v.z], .26);
+        S(s, '#ffffff', .45, v.x, v.y - .1, v.z); } };
+    strut(a, [-.42, .34]); strut(b, [-.38, .4]);
   }
   // 兩端落地：西端在勞工公園大樓前廣場，東端在萬年公園
   add(s, BOX, '#ddd6c8', 30, 0, -57, 64, .14, 32); // 大樓前廣場鋪面
