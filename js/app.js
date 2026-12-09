@@ -560,11 +560,15 @@ function nearestDir(x, z, lines) {
   }
   return best;
 }
+// 各景點大門位置（模型本地座標 [x,z]），未列者取正面邊緣中央
+const GATES = { sugaroffice: [-45, -57] };
 const roadLines = MAP.roads.filter(r => r[0] <= 6).map(r => r[1]);
 for (const lm of LMS) {
   const [x, z] = MAP.lmPos[lm.id];
   const g = buildLandmark(lm);
   g.position.set(x, 0, z);
+  g.updateMatrixWorld(true);
+  const lb = new THREE.Box3().setFromObject(g); lb.min.x -= x; lb.max.x -= x; lb.min.z -= z; lb.max.z -= z; // 模型本地範圍（未旋轉）
   let rd = null;
   if (lm.model === 'station') rd = nearestDir(x, z, MAP.rails);
   else if (lm.model === 'river') rd = nearestDir(x, z, MAP.waterLines.filter(w => w[2].includes('萬年溪')).map(w => w[1]));
@@ -583,7 +587,9 @@ for (const lm of LMS) {
   scene.add(g); pickables.push(g);
   g.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(g);
-  LM[lm.id] = { lm, g, pos: new THREE.Vector3(x, 0, z), top: Math.max(14, bb.max.y + 4) };
+  // 大門（本地座標）：有指定就用指定，否則取正面（+Z）邊緣中央
+  const gt = GATES[lm.id] || [(lb.min.x + lb.max.x) / 2, Math.min(lb.max.z, 90)];
+  LM[lm.id] = { lm, g, pos: new THREE.Vector3(x, 0, z), top: Math.max(14, bb.max.y + 4), gate: gt };
 }
 
 // 隱藏動物
@@ -1021,11 +1027,13 @@ function select(id, opts = {}) {
 // ---------------- 鏡頭飛行 ----------------
 let fly = null;
 function flyTo(id, zoom) {
-  const { pos: p, g, lm } = LM[id];
-  const z = zoom ?? (['victory', 'tobacco', 'station', 'countypark', 'library', 'theater', 'yokebridge'].includes(id) ? 3.2 : 4.2);
-  // 大門在模型正面（+Z 朝向）：鏡頭繞到正面，以俯瞰角度對準大門
-  const ry = g.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), r = (lm.clear || 30) * .4;
-  flyToPos(new THREE.Vector3(p.x + fx * r, 0, p.z + fz * r), z, 1300, .8, ry);
+  const { pos: p, g, gate } = LM[id];
+  const z = zoom ?? 7;
+  // 以大門為對準點，鏡頭站在大門外側（由景點中心朝大門方向）、略高處俯瞰
+  const gw = g.localToWorld(new THREE.Vector3(gate[0], 0, gate[1]));
+  let dx = gw.x - p.x, dz = gw.z - p.z; const l = Math.hypot(dx, dz);
+  const th = l > 1 ? Math.atan2(dx, dz) : g.rotation.y;
+  flyToPos(new THREE.Vector3(gw.x, 0, gw.z), z, 1300, 1.0, th);
 }
 function flyToPos(target, zoom, dur = 1300, phi, theta) {
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
