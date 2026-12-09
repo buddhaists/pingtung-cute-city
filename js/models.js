@@ -331,7 +331,7 @@ function haifeng(g) {
   for (const [x, z] of [[-20, -37], [14, -28]]) tree(g, x, z, 1.3, 0);
 }
 // 慈鳳宮：依 Google Earth 空拍，約 45（深）×33（寬）m 三進廟宇，廟門朝東面向路口；金黃色多重燕尾屋頂、前有紅色拜亭，東北角圓形廣場
-function cifeng(g) {
+function cifeng(g, lm) {
   const GD = '#d8a85a', GD2 = '#e8be6c', RW = '#d6453a';
   B(g, '#d9cfbf', 35, 1, 48);
   const hallR = (z, w, d, h, roofs) => {
@@ -357,7 +357,7 @@ function cifeng(g) {
   // 東北角圓形廣場與立柱
   add(g, CYL(28), '#e3c98f', 23, 0, 25, 5.5, 1.1, 5.5);
   C(g, '#efe6d4', .6, 9, 23, 1, 25, 12); S(g, '#f6d27a', 1, 23, 10.4, 25);
-  sign(g, '慈鳳宮', 5, 1.3, 0, 8.6, 15.2, '#c0392b', '#ffe9a8');
+  sign(g, lm && lm.id === 'yuhuang' ? '玉皇宮' : '慈鳳宮', 5, 1.3, 0, 8.6, 15.2, '#c0392b', '#ffe9a8');
 }
 // 宗聖公祠：依 Google Earth 空拍，約 36×29 m 回字形紅瓦合院，坐北朝南，前有方格花園；正面為洋式拱廊立面
 function zongsheng(g) {
