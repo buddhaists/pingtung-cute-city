@@ -106,10 +106,11 @@
 "name": "屏東市玉皇宮（天公廟）",
 "en": "Yuhuang Temple (Tiangong Temple)",
 "emoji": "🏮",
-"lat": 22.666861,
-"lon": 120.4922179,
+"lat": 22.6669424,
+"lon": 120.4921887,
 "desc": "屏東市供奉玉皇大帝（天公）的香火名廟，金黃燕尾屋頂層層疊起，夜裡燈火通明；廟前紅白條紋遮雨棚下，連著熱鬧的夜市攤位。",
-"descEn": "Pingtung's temple to the Jade Emperor, with stacked golden swallowtail roofs glowing at night and a striped awning that runs into the bustling night market."
+"descEn": "Pingtung's temple to the Jade Emperor, with stacked golden swallowtail roofs glowing at night and a striped awning that runs into the bustling night market.",
+"rotY": 330
 },
 {
 "id": "zongsheng",
