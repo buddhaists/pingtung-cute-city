@@ -61,15 +61,15 @@
 "id": "academy",
 "cat": "heritage",
 "model": "academy",
-"clear": 34,
+"clear": 46,
 "name": "屏東書院（孔廟）",
 "en": "Pingtung Confucian Academy",
 "emoji": "📜",
-"lat": 22.679015,
+"lat": 22.678834,
 "lon": 120.492841,
 "desc": "清嘉慶年間創建的書院古蹟，紅牆燕尾、泮池與大成殿，在地人也叫它「孔廟」。",
 "descEn": "A Qing-dynasty academy and heritage site, locally known as the Confucius Temple.",
-"rotY": -11
+"rotY": 1
 },
 {
 "id": "citygate",
