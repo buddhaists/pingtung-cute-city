@@ -560,8 +560,6 @@ function nearestDir(x, z, lines) {
   }
   return best;
 }
-// 各景點大門位置（模型本地座標 [x,z]），未列者取正面邊緣中央
-const GATES = { sugaroffice: [-45, -57] };
 const roadLines = MAP.roads.filter(r => r[0] <= 6).map(r => r[1]);
 for (const lm of LMS) {
   const [x, z] = MAP.lmPos[lm.id];
@@ -587,9 +585,22 @@ for (const lm of LMS) {
   scene.add(g); pickables.push(g);
   g.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(g);
-  // 大門（本地座標）：有指定就用指定，否則取正面（+Z）邊緣中央
-  const gt = GATES[lm.id] || [(lb.min.x + lb.max.x) / 2, Math.min(lb.max.z, 90)];
-  LM[lm.id] = { lm, g, pos: new THREE.Vector3(x, 0, z), top: Math.max(14, bb.max.y + 4), gate: gt };
+  // 大門：以景點招牌為準。招牌若背對外側就翻面，讓字從外面看是由左到右；鏡頭站在招牌外側往內看
+  const ctr = bb.getCenter(new THREE.Vector3());
+  let gate = null;
+  g.traverse(o => {
+    if (gate || !o.userData.isSign) return;
+    const sp = o.getWorldPosition(new THREE.Vector3());
+    const nm = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+    if (nm.x * (sp.x - ctr.x) + nm.z * (sp.z - ctr.z) < 0) { o.rotation.y += Math.PI; nm.negate(); }
+    gate = { x: sp.x, z: sp.z, th: Math.atan2(nm.x, nm.z) };
+  });
+  if (!gate) { // 沒有招牌：取正面（+Z）邊緣中央
+    const w = g.localToWorld(new THREE.Vector3((lb.min.x + lb.max.x) / 2, 0, Math.min(lb.max.z, 90)));
+    gate = { x: w.x, z: w.z, th: g.rotation.y };
+  }
+  gate.cx = ctr.x; gate.cz = ctr.z;
+  LM[lm.id] = { lm, g, pos: new THREE.Vector3(x, 0, z), top: Math.max(14, bb.max.y + 4), gate };
 }
 
 // 隱藏動物
@@ -1027,13 +1038,9 @@ function select(id, opts = {}) {
 // ---------------- 鏡頭飛行 ----------------
 let fly = null;
 function flyTo(id, zoom) {
-  const { pos: p, g, gate } = LM[id];
-  const z = zoom ?? 7;
-  // 以大門為對準點，鏡頭站在大門外側（由景點中心朝大門方向）、略高處俯瞰
-  const gw = g.localToWorld(new THREE.Vector3(gate[0], 0, gate[1]));
-  let dx = gw.x - p.x, dz = gw.z - p.z; const l = Math.hypot(dx, dz);
-  const th = l > 1 ? Math.atan2(dx, dz) : g.rotation.y;
-  flyToPos(new THREE.Vector3(gw.x, 0, gw.z), z, 1300, 1.0, th);
+  const { gate: gt } = LM[id];
+  // 對準點略往景點內側偏，讓招牌落在畫面下緣、整棟建築入鏡
+  flyToPos(new THREE.Vector3(gt.x + (gt.cx - gt.x) * .3, 0, gt.z + (gt.cz - gt.z) * .3), zoom ?? 7, 1300, 1.0, gt.th);
 }
 function flyToPos(target, zoom, dur = 1300, phi, theta) {
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
