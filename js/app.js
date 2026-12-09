@@ -565,6 +565,8 @@ for (const lm of LMS) {
   const [x, z] = MAP.lmPos[lm.id];
   const g = buildLandmark(lm);
   g.position.set(x, 0, z);
+  g.updateMatrixWorld(true);
+  const lb = new THREE.Box3().setFromObject(g); lb.min.x -= x; lb.max.x -= x; lb.min.z -= z; lb.max.z -= z; // 模型本地範圍（未旋轉）
   let rd = null;
   if (lm.model === 'station') rd = nearestDir(x, z, MAP.rails);
   else if (lm.model === 'river') rd = nearestDir(x, z, MAP.waterLines.filter(w => w[2].includes('萬年溪')).map(w => w[1]));
@@ -583,7 +585,22 @@ for (const lm of LMS) {
   scene.add(g); pickables.push(g);
   g.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(g);
-  LM[lm.id] = { lm, g, pos: new THREE.Vector3(x, 0, z), top: Math.max(14, bb.max.y + 4) };
+  // 大門：以景點招牌為準。招牌若背對外側就翻面，讓字從外面看是由左到右；鏡頭站在招牌外側往內看
+  const ctr = bb.getCenter(new THREE.Vector3());
+  let gate = null;
+  g.traverse(o => {
+    if (gate || !o.userData.isSign) return;
+    const sp = o.getWorldPosition(new THREE.Vector3());
+    const nm = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));
+    if (nm.x * (sp.x - ctr.x) + nm.z * (sp.z - ctr.z) < 0) { o.rotation.y += Math.PI; nm.negate(); }
+    gate = { x: sp.x, z: sp.z, th: Math.atan2(nm.x, nm.z) };
+  });
+  if (!gate) { // 沒有招牌：取正面（+Z）邊緣中央
+    const w = g.localToWorld(new THREE.Vector3((lb.min.x + lb.max.x) / 2, 0, Math.min(lb.max.z, 90)));
+    gate = { x: w.x, z: w.z, th: g.rotation.y };
+  }
+  gate.cx = ctr.x; gate.cz = ctr.z;
+  LM[lm.id] = { lm, g, pos: new THREE.Vector3(x, 0, z), top: Math.max(14, bb.max.y + 4), gate };
 }
 
 // 隱藏動物
@@ -1021,8 +1038,9 @@ function select(id, opts = {}) {
 // ---------------- 鏡頭飛行 ----------------
 let fly = null;
 function flyTo(id, zoom) {
-  const p = LM[id].pos;
-  flyToPos(new THREE.Vector3(p.x, 0, p.z), zoom ?? (['victory', 'tobacco', 'station', 'countypark', 'library', 'theater', 'yokebridge'].includes(id) ? 3.2 : 4.2));
+  const { gate: gt } = LM[id];
+  // 對準點略往景點內側偏，讓招牌落在畫面下緣、整棟建築入鏡
+  flyToPos(new THREE.Vector3(gt.x + (gt.cx - gt.x) * .3, 0, gt.z + (gt.cz - gt.z) * .3), zoom ?? 7, 1300, 1.0, gt.th);
 }
 function flyToPos(target, zoom, dur = 1300, phi, theta) {
   const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));

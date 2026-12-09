@@ -72,7 +72,7 @@ function sign(g, text, w, h, x, y, z, bg = '#fff6df', fg = '#5b3a24', ry = 0) {
   c.fillText(text, cv.width / 2, cv.height / 2 + 4);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
-  m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
+  m.position.set(x, y, z); m.rotation.y = ry; m.userData.isSign = true; g.add(m); return m;
 }
 export function tree(g, x, z, s = 1, type = 0, y = 0) {
   if (type === 1) { // 椰子樹
