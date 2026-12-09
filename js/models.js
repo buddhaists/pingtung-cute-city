@@ -921,8 +921,9 @@ function extrudePoly(g, pts, h, c, y0 = 0) {
   m.position.y = y0; m.castShadow = m.receiveShadow = true; g.add(m); return m;
 }
 // 五育樓：約 10 層，北側立面兩端各有一座 12 層方塔，中央山形屋頂搭綠色玻璃帷幕，樓前有灰瓦低矮側翼（依空拍照片）
+// 正門立面取南側長邊（p10→p18，面向民生路）
 function wuyu(g, b, sg, h, fh) {
-  const [ax, az] = b.p[4], [bx, bz] = b.p[6], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+  const [ax, az] = b.p[10], [bx, bz] = b.p[18], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
   const nx = sg * dz / L, nz = -sg * dx / L, ry = Math.atan2(-dz, dx), zo = -sg; // zo：本地 +z 指向外側時為 1
   const wall = '#c9c0b6', glass = '#4f9aa8', win = '#e6efed', th = 13 * fh;
   const win4 = (k, w, d, hh) => { // 方塔四面的小方窗
@@ -943,15 +944,15 @@ function wuyu(g, b, sg, h, fh) {
   B(m, '#2e3a40', 11, 5.6, .3, 0, 0, .25 * zo); B(m, '#8f9a9d', 13, .6, 4.6, 0, 6, 1.6 * zo);
   B(m, '#b9b3a8', 8, .12, 42, 0, 0, 23 * zo); // 通往正門的步道
   G(m, wall, 17, 6, 8, 0, h + .7, -3 * zo); B(m, '#b3a79a', 17.6, .6, 8.4, 0, h + .3, -3 * zo);
-  // 樓前側翼（北立面前方）：東側灰瓦屋頂白牆低樓、西側綠色屋頂平台低樓
+  // 樓前側翼（南立面前方，面向民生路）：東側灰瓦屋頂白牆低樓、西側綠色屋頂平台低樓
   const wing = (t, w, d, hh, roofC) => {
     const w1 = sub(g, ax + dx / L * L * t + nx * (d / 2 + 1.5), 0, az + dz / L * L * t + nz * (d / 2 + 1.5), ry);
     return w1;
   };
-  const e1 = wing(.78, 24, 15);
+  const e1 = wing(.22, 24, 15);
   B(e1, '#ece9e2', 24, 10, 15, 0, 0, 0); for (let f = 0; f < 3; f++) B(e1, win, 22, 1.5, .15, 0, f * 3.3 + 1.2, 7.6 * zo);
   P(e1, '#868a8c', 25, 5, 16, 0, 10, 0);
-  const w1 = wing(.29, 24, 32); // 西側：四層樓灰色平屋頂長翼，屋頂一角有綠色平台（街景、空拍）
+  const w1 = wing(.71, 24, 32); // 西側：四層樓灰色平屋頂長翼，屋頂一角有綠色平台（街景、空拍）
   B(w1, '#aaa9a6', 24, 14.5, 32, 0, 0, 0);
   for (let f = 0; f < 4; f++) { B(w1, win, 22, 1.5, .15, 0, f * 3.5 + 1.3, 16.1 * zo); B(w1, win, .15, 1.5, 28, 12.1, f * 3.5 + 1.3, 0); B(w1, win, .15, 1.5, 28, -12.1, f * 3.5 + 1.3, 0); }
   B(w1, '#8d8c88', 24.6, .6, 32.6, 0, 14.5, 0); B(w1, '#78b35f', 18, .3, 14, 2, 14.9, -8 * zo);
