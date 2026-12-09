@@ -1156,6 +1156,7 @@ const BUILDERS = {
 export function buildLandmark(lm) {
   const g = new THREE.Group();
   BUILDERS[lm.model](g, lm);
+  if (lm.scale) g.scale.set(...lm.scale); // 依實際用地縮放（寬、高、縱深）
   if (lm.id === 'xiao') g.scale.set(.65, 1, 1); // 空拍：寬約 16 m、深約 26 m
   return g;
 }
