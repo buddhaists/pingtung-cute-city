@@ -912,9 +912,12 @@ function track(g, x, z, rx, rz, ry = 0) {
 const PTU = [{"n":"五育樓","k":"main","lv":9,"p":[[-44.3,12.5],[-40.9,6.9],[-30.7,-9.8],[-11.4,-41.5],[-10.0,-43.7],[32.7,-18.7],[78.1,8.1],[77.0,10.2],[69.5,24.2],[59.2,43.4],[45.9,66.9],[40.6,63.6],[34.7,59.9],[11.6,44.7],[6.5,52.3],[-6.1,44.2],[-13.0,39.3],[-8.7,31.9],[-38.4,15.9]]},{"n":"民生校區禮堂","k":"hall","lv":2,"p":[[-105.9,-33.6],[-131.8,5.9],[-104.5,24.8],[-78.4,-16.5]]},{"n":"學生宿舍與餐廳","k":"dorm","lv":6,"p":[[203.6,-158.6],[177.5,-115.2],[158.9,-84.7],[133.2,-42.6],[120.5,-23.0],[166.2,2.8],[214.5,-80.9],[219.5,-87.3],[244.7,-132.4],[240.0,-135.3]]},{"n":"教學科技館","k":"teach","lv":6,"p":[[9.5,-93.0],[24.5,-117.8],[67.3,-92.2],[59.8,-79.9],[45.3,-88.6],[38.7,-92.6],[37.1,-89.3],[23.6,-97.4],[17.9,-88.0]]},{"n":"人文館","k":"teach","lv":5,"p":[[-10.3,-58.7],[-8.5,-61.4],[2.3,-78.8],[27.4,-63.7],[38.4,-57.9],[46.4,-53.2],[35.2,-36.1],[33.7,-33.8],[22.1,-40.3],[12.7,-45.7],[2.6,-51.4]]},{"n":"體育館","k":"gym","lv":2,"p":[[-82.9,-67.9],[-96.1,-48.5],[-82.6,-39.9],[-70.6,-32.3],[-66.3,-29.6],[-59.7,-40.3],[-53.3,-50.5]]},{"n":"小東樓","k":"house","lv":2,"p":[[124.8,-15.2],[142.2,-5.6],[162.3,5.5],[150.1,26.8],[132.0,16.4],[112.7,5.2]]},{"n":"民生校區警衛室","k":"guard","lv":1,"p":[[-46.2,158.2],[-55.1,152.7],[-57.3,152.7],[-59.7,157.9],[-49.5,163.8]]}];
 // PTU-DATA-END
 const PTU_STYLE = { // 牆色、女兒牆／屋頂色
-  main: ['#a9b6c8', '#cfd4db'], teach: ['#f1ebe0', '#cbbfa8'], gym: ['#e9e4da', '#6f8aa6'],
-  hall: ['#e8dcc8', '#b5694a'], dorm: ['#efe3cf', '#b8a58a'], house: ['#e3d6c2', '#8a6f5a'], guard: ['#f4eee4', '#8a6f5a'],
+  main: ['#a9b6c8', '#cfd4db'], teach: ['#f3c88f', '#d9a45f'], gym: ['#eceef1', '#cfd4db'],
+  hall: ['#eceef1', '#cfd4db'], dorm: ['#f3c98e', '#d8a566'], house: ['#f3c98e', '#d8a566'], guard: ['#f4eee4', '#8a6f5a'],
 };
+// 依校園平面圖：人文館粉紅、教學科技館／宿舍／小東樓為橘黃，禮堂與體育館白灰配藍窗
+const PTU_NAME_STYLE = { 人文館: ['#f2b8bb', '#d98d96'] };
+const PTU_WIN = { teach: '#6fa7cf', dorm: '#6fa7cf', house: '#6fa7cf', gym: '#4a95c0', hall: '#4a95c0', main: '#44596f' };
 function extrudePoly(g, pts, h, c, y0 = 0) {
   const sh = new THREE.Shape(); pts.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z)); sh.closePath();
   const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }).rotateX(-PI / 2), M(c));
@@ -971,7 +974,7 @@ function wuyu(g, b, sg, h, fh) {
 }
 function university(g) {
   for (const b of PTU) {
-    const [wall, roof] = PTU_STYLE[b.k], fh = b.k === 'gym' ? 7 : b.k === 'hall' ? 6.5 : b.k === 'main' ? 3.7 : 3.4, h = Math.max(3.2, b.lv * fh);
+    const [wall, roof] = PTU_NAME_STYLE[b.n] || PTU_STYLE[b.k], wc = PTU_WIN[b.k] || '#6c86a0', fh = b.k === 'gym' ? 7 : b.k === 'hall' ? 6.5 : b.k === 'main' ? 3.7 : 3.4, h = Math.max(3.2, b.lv * fh);
     extrudePoly(g, b.p, .5, '#b9b0a2');
     extrudePoly(g, b.p, h, wall);
     extrudePoly(g, b.p, .7, roof, h);
@@ -982,14 +985,28 @@ function university(g) {
       const [x1, z1] = b.p[i], [x2, z2] = b.p[(i + 1) % n], dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz);
       if (L < 5) continue;
       const nx = sg * dz / L, nz = -sg * dx / L, ry = Math.atan2(-dz, dx), mx = (x1 + x2) / 2 + nx * .1, mz = (z1 + z2) / 2 + nz * .1;
-      if (b.k === 'gym' || b.k === 'hall') { B(g, '#6c86a0', L - 2, 2, .15, mx, 3.5, mz, ry); continue; }
+      if (b.k === 'hall') { // 禮堂：高窗帶＋白色直欞（平面圖的垂直線條立面）
+        B(g, wc, L - 2, h * .55, .15, mx, h * .2, mz, ry);
+        for (let u = 1.5; u < L - 1; u += 2.6) B(g, '#f4f6f8', .8, h * .75, .45, x1 + dx / L * u + nx * .2, h * .1, z1 + dz / L * u + nz * .2, ry);
+        continue;
+      }
+      if (b.k === 'gym') { B(g, wc, L - 2, 2.2, .15, mx, 3.5, mz, ry); B(g, wc, L - 2, 2.2, .15, mx, 10, mz, ry); continue; }
       const nf = Math.max(1, Math.round(b.lv));
       for (let f = 0; f < nf; f++) {
-        B(g, '#6c86a0', L - 1.6, 1.5, .15, mx, f * fh + 1.2 + (f ? 0 : .5), mz, ry);
+        B(g, wc, L - 1.6, 1.5, .15, mx, f * fh + 1.2 + (f ? 0 : .5), mz, ry);
         if (f > 0) B(g, '#faf6ee', L, .22, .45, mx + nx * .12, f * fh - .1 + .5, mz + nz * .12, ry);
       }
     }
     if (b.k === 'main') wuyu(g, b, sg, h, fh);
+    if (b.k === 'dorm') { // 宿舍：平面圖中是高低錯落的橘黃色塊，沿長軸在屋頂加退縮樓層
+      const [x0, z0] = [(b.p[0][0] + b.p[9][0]) / 2, (b.p[0][1] + b.p[9][1]) / 2], [x1, z1] = [(b.p[4][0] + b.p[5][0]) / 2, (b.p[4][1] + b.p[5][1]) / 2];
+      const ar = Math.atan2(-(z1 - z0), x1 - x0);
+      for (const [t, lv] of [[.2, 3], [.42, 5], [.64, 2], [.84, 4]]) {
+        const cx = x0 + (x1 - x0) * t, cz = z0 + (z1 - z0) * t;
+        B(g, wall, 30, lv * fh, 27, cx, h + .7, cz, ar); B(g, roof, 30.6, .7, 27.6, cx, h + .7 + lv * fh, cz, ar);
+        for (let f = 0; f < lv; f++) B(g, wc, 24, 1.4, .15, cx + Math.sin(ar) * 13.6, h + .7 + f * fh + 1.4, cz + Math.cos(ar) * 13.6, ar);
+      }
+    }
   }
   const gd = PTU.find(b => b.k === 'guard'), mn = PTU.find(b => b.k === 'main');
   if (gd && mn) { // 校門：白色磁磚門牌樓，朝向五育樓正門
@@ -1001,8 +1018,10 @@ function university(g) {
     B(k, wt, 26, 3.6, 4.6, 0, 9.4, 0); // 招牌樑
     for (let x = -10.4; x <= 10.4; x += 2.6) B(k, '#5d6a63', 1.6, 1.3, .2, x, 7.6, 2.3); // 樑下一排小方窗
     B(k, wt, 26, 1.9, 4.6, 0, 7.1, 0);
+    // 校名與校徽朝外（本地 -z＝面向民生路）；內側（+z）也補一面，進校時看得到
+    sign(k, '國立屏東大學', 17, 3, 1.5, 10.1, -2.35, '#f4f2ec', '#c9962b', PI);
     sign(k, '國立屏東大學', 17, 3, 1.5, 10.1, 2.35, '#f4f2ec', '#c9962b');
-    C(k, '#f5b800', 1.5, .3, -8.6, 10.2, 2.5, 18).rotation.x = PI / 2; K(k, '#2c6cb0', 1.4, 2, -8.3, 9, 2.4, 3, 0);
+    C(k, '#f5b800', 1.5, .3, 8.6, 10.2, -2.5, 18).rotation.x = PI / 2; K(k, '#2c6cb0', 1.4, 2, 8.3, 9, -2.4, 3, 0);
     B(k, '#ffd23f', .3, 6, .3, 7.6, 0, 3.4); B(k, '#ffd23f', 3.6, .6, .1, 7.6, 5.4, 3.4); // 黃色柵欄桿
     B(k, '#cfd4d6', 20, .12, 5, 0, 0, 0);
   }
