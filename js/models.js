@@ -1017,7 +1017,8 @@ function university(g) {
   if (gd && mn) { // 校門：白色磁磚門牌樓，朝向五育樓正門
     const gx = gd.p.reduce((t, q) => t + q[0] / gd.p.length, 0), gz = gd.p.reduce((t, q) => t + q[1] / gd.p.length, 0);
     const ux = 6.5 - gx, uz = 52 - gz, ul = Math.hypot(ux, uz), dx = uz / ul, dz = -ux / ul; // 門牌樓橫向（垂直於進校方向）
-    const k = sub(g, gx - ux / ul * 14, 0, gz - uz / ul * 14, Math.atan2(-dz, dx));
+    const sh = 14.2; // 往左（面向校門時）平移，讓入校道路正好從門洞中央穿過
+    const k = sub(g, gx - ux / ul * 14 + dx * sh, 0, gz - uz / ul * 14 + dz * sh, Math.atan2(-dz, dx));
     const wt = '#f1efe9';
     for (const sx of [-1, 1]) { B(k, wt, 5, 13, 4.6, sx * 10.5, 0, 0); B(k, '#d9d6cf', 5.4, .6, 5, sx * 10.5, 12.8, 0); }
     B(k, wt, 26, 3.6, 4.6, 0, 9.4, 0); // 招牌樑
