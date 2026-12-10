@@ -194,7 +194,8 @@ for e in load("green"):
     if g in GREEN_T:
         gi = GREEN_T.index(g)
         greens.append([gi, flat(pts), t.get("name", "")])
-        if g in ("park", "garden", "pitch", "playground", "recreation_ground", "grass", "forest"):
+        # 農田、草地也是地圖上明確標示的非建築用地：不補程式化透天厝
+        if g in ("park", "garden", "pitch", "playground", "recreation_ground", "grass", "forest", "farmland", "meadow"):
             mark_poly(pts, 4)
 
 # 地標保留區
