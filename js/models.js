@@ -629,24 +629,57 @@ function station(g) {
 }
 
 function theater(g) {
-  // 依衛星圖：兩棟外覆白色格柵的大量體分立左右（軸向轉約 34°），中間夾一座直徑約 40 m 的圓形廣場，北側兩座小方塊附屬棟
+  // 依實景照片：兩棟白色鰭柱量體（屋頂白色格柵＋紅框平台）、內藏紅磚色方盒、兩棟間以弧形挑簷長廊圍出圓形廣場
   const s = sub(g, 0, 0, 0, -.59);
-  const louver = (cx, cz, w, d, h) => {
-    B(s, '#d3d6d8', w - 6, h, d - 6, cx, 0, cz); B(s, '#8d9196', w - 6.4, .6, d - 6.4, cx, h, cz);
-    for (let z = cz - d / 2; z <= cz + d / 2 + .1; z += 2.6) B(s, '#f5f4f0', w, .8, .5, cx, h + .6, z);
-    for (const x of [cx - w / 2, cx + w / 2]) B(s, '#f5f4f0', .8, h + 1.4, d, x, 0, cz);
-    for (let z = cz - d / 2; z <= cz + d / 2 + .1; z += 5.2) for (const x of [cx - w / 2, cx + w / 2]) B(s, '#e8e6e0', .4, h + 1, .5, x, 0, z);
+  const FIN = '#e9e9e5', FRAME = '#f5f4f0', BRICK = '#8f4638', BRICK2 = '#a2503f', GLS = '#41525e';
+  const block = (cx, cz, w, d, h, o = {}) => {
+    B(s, '#2f3b44', w - 3, 4.6, d - 3, cx, 0, cz); // 一樓深色玻璃帷幕
+    B(s, GLS, w - 5, h - 4, d - 5, cx, 4.6, cz); // 鰭柱後方的玻璃牆
+    // 垂直白色鰭柱（四面）
+    for (let x = cx - w / 2; x <= cx + w / 2 + .1; x += 2.5) for (const z of [cz - d / 2, cz + d / 2]) B(s, FIN, .8, h + 1, 1.7, x, 0, z);
+    for (let z = cz - d / 2 + 2.5; z < cz + d / 2 - 1; z += 2.5) for (const x of [cx - w / 2, cx + w / 2]) B(s, FIN, 1.7, h + 1, .8, x, 0, z);
+    // 樓層水平帶
+    for (const y of [4.6, h * .55]) B(s, '#d7d8d6', w + .6, .5, d + .6, cx, y, cz);
+    // 屋頂格柵：外框梁＋密集橫梁
+    B(s, FRAME, w + 1.2, .9, 1.2, cx, h + .6, cz - d / 2); B(s, FRAME, w + 1.2, .9, 1.2, cx, h + .6, cz + d / 2);
+    B(s, FRAME, 1.2, .9, d + 1.2, cx - w / 2, h + .6, cz); B(s, FRAME, 1.2, .9, d + 1.2, cx + w / 2, h + .6, cz);
+    for (let z = cz - d / 2 + 2.6; z < cz + d / 2 - 1; z += 2.6) B(s, FRAME, w, .45, .5, cx, h + 1.1, z);
+    // 屋頂紅框平台
+    B(s, '#b5533c', w * .55, 1.3, d * .5, cx, h + .2, cz); B(s, '#9ea3a6', w * .55 - 1.4, .4, d * .5 - 1.4, cx, h + 1.3, cz);
+    if (o.hvac) for (let i = 0; i < 3; i++) B(s, '#c9ccce', 3.6, 1.6, 2.6, cx - 4 + i * 4.2, h + 1.6, cz + d * .25 - 3, 0);
+    // 紅磚面板（鰭柱缺口處露出）
+    for (const [bw, bh, bx, by, bz] of o.panels || []) B(s, BRICK, bw, bh, 1.2, cx + bx, by, cz + bz);
   };
-  louver(-40, 4, 56, 69, 18);
-  louver(48.6, -1.4, 33, 58, 15);
-  // 圓形廣場
-  C(s, '#cfc8bb', 20, .3, 6.8, 0, 17.2, 32); C(s, '#bdb5a6', 19, .32, 6.8, 0, 17.2, 32);
-  C(s, '#d9d2c4', 4, .8, 6.8, .3, 17.2, 18); add(s, CYL(18), SHARED.water, 6.8, 1.1, 17.2, 3.4, .3, 3.4);
-  // 北側附屬棟
-  for (const [x, z] of [[1.8, -17], [22, -21]]) { B(s, '#9a5e4c', 18, 8, 17, x, 0, z); B(s, '#7d4a3c', 18.4, .5, 17.4, x, 8, z); }
-  add(s, BOX, SHARED.glass, -40, 2, 38.6, 44, 6, .4);
-  sign(s, '屏東演藝廳', 14, 2.6, -40, 10, 38.9, '#ffffff', '#6a3fa0');
-  for (const [x, z] of [[-8, 44], [24, 42], [70, 30], [-75, -20]]) tree(s, x, z, 1.2, 0);
+  // 空拍圖：左棟（大）是東西向的長條量體、右棟（小）較方正且往南凸出；兩棟之間的缺口圍出圓形廣場（+z 為廣場開口、街道方向）
+  block(-30, -23, 80, 38, 18, { panels: [[14, 6, 16, 8, 19.3]] });
+  block(46, 19, 48, 42, 15, { hvac: true, panels: [[16, 6, -8, 5.5, 21.3], [10, 5, 8, 9.5, 21.3]] });
+  // 小棟面向廣場（西面）的紅磚面板
+  B(s, BRICK, 1.2, 7, 16, 21.6, 4.6, 26); B(s, BRICK, 1.2, 5, 10, 21.6, 10, 12);
+  // 內部紅磚方盒：在大棟東端探出屋頂、由高而低階梯狀排列
+  for (const [x, z, w, d, h] of [[18, -26, 20, 18, 22], [36, -30, 14, 14, 15], [36, -14, 12, 12, 10]]) {
+    B(s, BRICK2, w, h, d, x, 0, z); B(s, '#b5533c', w + .8, .8, d + .8, x, h, z); B(s, '#9ea3a6', w - 1, .4, d - 1, x, h + .8, z);
+    for (let k = 0; k < 3; k++) B(s, '#3a4650', 1.6, h * .5, .3, x - w / 2 + 3 + k * 3.2, h * .35, z + d / 2 + .1);
+  }
+  // 圓形廣場與同心鋪面
+  const pcx = 0, pcz = 20;
+  C(s, '#d8d3c7', 19, .3, pcx, 0, pcz, 40); C(s, '#c6c0b2', 15, .34, pcx, 0, pcz, 40); C(s, '#e6e2d8', 11, .38, pcx, 0, pcz, 40); C(s, '#c6c0b2', 7, .42, pcx, 0, pcz, 40);
+  // 弧形長廊挑簷：環抱廣場北側，深色厚簷＋白色圓柱
+  const R = 22;
+  for (let a = 175; a < 345; a += 5) {
+    const t0 = a * PI / 180, t1 = (a + 5) * PI / 180;
+    const x0 = pcx + R * Math.cos(t0), z0 = pcz + R * Math.sin(t0), x1 = pcx + R * Math.cos(t1), z1 = pcz + R * Math.sin(t1);
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + .3;
+    B(s, '#2c3042', len, 1.3, 6.5, mx, 6.2, mz, -Math.atan2(z1 - z0, x1 - x0));
+    B(s, '#e4e6e8', len, .35, 6.9, mx, 7.5, mz, -Math.atan2(z1 - z0, x1 - x0));
+    if ((a / 5) % 2 === 0) C(s, '#dfe0de', .6, 6.2, pcx + (R - 2.5) * Math.cos(t0), 0, pcz + (R - 2.5) * Math.sin(t0), 8);
+  }
+  // 長廊東端的斜坡階梯（沿小棟西面上到長廊平台）與欄杆
+  add(s, BOXC, '#cfcdc6', 19.2, 3.1, 24, 3.6, .6, 19, 0, .32, 0);
+  B(s, '#59616a', .3, 1.1, 18, 17.5, 3.4, 24, 0).rotation.x = .32;
+  // 入口台階與招牌（大棟南面西側）
+  B(s, '#cfcdc6', 20, .8, 4, -47, 0, -2); B(s, '#cfcdc6', 20, .4, 2, -47, 0, 0);
+  sign(s, '屏東演藝廳', 14, 2.6, -47, 12, -2.6, '#ffffff', '#6a3fa0', 0);
+  for (const [x, z] of [[-60, 6], [-30, 34], [-8, 44], [14, 46], [76, 14], [-76, -10]]) tree(s, x, z, 1.1, 0);
 }
 
 function park(g, shrine) {
