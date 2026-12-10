@@ -655,7 +655,7 @@ function theater(g) {
     extrudePoly(s, scl(pts, 1.012), .5, '#cfd2d4', h); // 屋頂底板
     for (const e of along(pts)) {
       const ry = -Math.atan2(e.nz, e.nx);
-      B(s, FIN, 2.4, h + 1, .75, e.x + e.nx * .3, 0, e.z + e.nz * .3, ry); // 垂直鰭柱（垂直外牆）
+      B(s, FIN, 3, h + 1.2, .95, e.x + e.nx * .6, 0, e.z + e.nz * .6, ry); // 垂直鰭柱（垂直外牆）
       B(s, FRAME, 9.5, .45, .8, e.x - e.nx * 3.4, h + .5, e.z - e.nz * 3.4, ry); // 屋頂橫梁（垂直外緣向內）
       B(s, FRAME, e.L + .3, .9, 1.1, e.x + e.nx * .9, h + .3, e.z + e.nz * .9, -Math.atan2(e.tz, e.tx)); // 外框梁
     }
@@ -700,6 +700,15 @@ function theater(g) {
     seg('#59616a', len, .8, .2, .3, 2.6); // 外側欄杆
     seg('#59616a', len, .8, .2, .3, -2.6); // 內側欄杆
     if (Math.round((a - 175) / STEP) % 4 === 0 && y0 > 1.4) C(s, '#dfe0de', .6, y0 - 1.1, pcx + (R - 1.6) * Math.cos(t0), 0, pcz + (R - 1.6) * Math.sin(t0), 8); // 白色圓柱
+  }
+  // 天橋沿西翼 S 形立面延伸：深色厚橋身＋白橋面＋玻璃欄杆，下方是一排白色圓柱（實景照片的長廊）
+  const SE = [[-18.4, -21.8], [-27, -13.6], [-27, -9.6], [-25.5, .6], [-21.4, 10.8], [-21.4, 24], [-25.5, 32], [-30, 40.4]];
+  for (let i = 0; i < SE.length - 1; i++) {
+    const [x0, z0] = SE[i], [x1, z1] = SE[i + 1], L = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0) / L, tz = (z1 - z0) / L, nx = tz, nz = -tx;
+    const mx = (x0 + x1) / 2 + nx * 2.8, mz = (z0 + z1) / 2 + nz * 2.8, yaw = -Math.atan2(tz, tx);
+    B(s, WK, L + .4, 1.1, 4.4, mx, 4.9, mz, yaw); B(s, WT, L + .4, .3, 4.8, mx, 6, mz, yaw);
+    B(s, '#59616a', L + .4, .8, .2, mx + nx * 2.3, 6.3, mz + nz * 2.3, yaw);
+    for (let u = 0; u < L; u += 5) C(s, '#dfe0de', .6, 4.9, x0 + tx * u + nx * 4.6, 0, z0 + tz * u + nz * 4.6, 8);
   }
   // 天橋東端的落地小平台
   { const t = A_LOW * PI / 180; B(s, '#cfcdc6', 5.4, .35, 4, pcx + R * Math.cos(t), 0, pcz + R * Math.sin(t) + 2, -(t - PI / 2)); }
