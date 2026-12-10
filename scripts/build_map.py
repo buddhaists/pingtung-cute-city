@@ -137,6 +137,8 @@ ROAD_CLS = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassifi
             "residential", "living_street", "pedestrian", "service"]
 ROAD_W = [20, 18, 16, 13, 11, 8, 7, 6, 6, 4.5]
 roads, rails = [], []
+# 地標模型已自帶的園區內部車道（OSM 上會從建物底下穿過），用 dropWays 指定 way id 拿掉
+DROP_WAYS = {w for lm in LMS for w in lm.get("dropWays", [])}
 graph = {}  # 公車路網
 road_geo = []
 for e in load("roads"):
@@ -150,7 +152,7 @@ for e in load("roads"):
             mark_seg(*a, *b, 6, 1)
         continue
     hw = t.get("highway")
-    if hw not in ROAD_CLS:
+    if hw not in ROAD_CLS or e.get("id") in DROP_WAYS:
         continue
     c = ROAD_CLS.index(hw)
     roads.append([c, flat(pts), t.get("name", "")])
