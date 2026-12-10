@@ -11,7 +11,10 @@
 "lon": 120.48456,
 "desc": "日治時期的將校宿舍群，是全臺規模最大的日式軍官宿舍聚落之一。黑瓦木屋、老樹與巷弄裡的咖啡選物店，是屏東人氣第一的景點。",
 "descEn": "The largest Japanese-era officers' quarters in Taiwan, now full of cafés and design shops — Pingtung's most visited spot.",
-"rotY": 0
+"rotY": 0,
+"dropWays": [
+1049883212
+]
 },
 {
 "id": "zhirenting",
@@ -51,7 +54,7 @@
 "en": "Pingtung Art Museum",
 "emoji": "🖼️",
 "lat": 22.67487,
-"lon": 120.48999,
+"lon": 120.490019,
 "desc": "由舊屏東市政府廳舍改建的美術館，白色廊柱的古典立面，是中正路上的地標。",
 "descEn": "The former Pingtung City Hall, now an art museum with a classical white facade.",
 "rotY": 0,
@@ -106,8 +109,8 @@
 "name": "屏東市玉皇宮（天公廟）",
 "en": "Yuhuang Temple (Tiangong Temple)",
 "emoji": "🏮",
-"lat": 22.6668648,
-"lon": 120.4922164,
+"lat": 22.666874,
+"lon": 120.492207,
 "desc": "屏東市供奉玉皇大帝（天公）的香火名廟，緊鄰自由路。一樓整排灰色龍柱騎廊，二、三樓陽台掛滿燈籠，暗紅瓦燕尾屋頂層層疊起，夜裡燈火通明，旁邊就是熱鬧的夜市。",
 "descEn": "Pingtung's temple to the Jade Emperor on Ziyou Road: a colonnade of carved grey dragon pillars, lantern-lined balconies and stacked red swallowtail roofs that glow at night beside the night market.",
 "rotY": 39
@@ -121,7 +124,7 @@
 "en": "Zongsheng Ancestral Hall",
 "emoji": "🏛️",
 "lat": 22.66733,
-"lon": 120.49147,
+"lon": 120.491451,
 "desc": "日治時期興建的曾氏家廟，中式格局配上西洋式立面，是很少見的混搭古蹟。",
 "descEn": "A Zeng family shrine from the Japanese era mixing Chinese layout with a Western facade.",
 "rotY": 0
@@ -204,10 +207,10 @@
 "en": "Pingtung County Library",
 "emoji": "📚",
 "lat": 22.67915,
-"lon": 120.49935,
+"lon": 120.49934,
 "desc": "整修後和千禧公園的大樹融在一起，被稱為「森林裡的圖書館」，大片玻璃窗外就是綠意。",
 "descEn": "The 'library in the forest' — glass walls looking out onto Millennium Park's trees.",
-"rotY": 0,
+"rotY": 10,
 "clearBld": true
 },
 {
@@ -295,7 +298,7 @@
 "name": "屏東演藝廳",
 "en": "Pingtung Performing Arts Center",
 "emoji": "🎭",
-"lat": 22.66382,
+"lat": 22.663811,
 "lon": 120.50583,
 "desc": "屏東的大型表演場館，就在屏菸 1936 文化基地旁邊，看完展覽可以接著看表演。",
 "descEn": "Pingtung's main performing arts venue, right next to Tobacco 1936.",
@@ -310,11 +313,11 @@
 "name": "屏東車站",
 "en": "Pingtung Station",
 "emoji": "🚉",
-"lat": 22.66889,
+"lat": 22.668899,
 "lon": 120.48613,
 "desc": "鐵路高架化後的屏東車站，是逛屏東市區的起點，搭車模式從這裡出發。",
 "descEn": "The elevated railway station — the starting point of the city bus tour.",
-"rotY": 0,
+"rotY": -6,
 "clearBld": true
 },
 {
@@ -339,8 +342,8 @@
 "name": "北區市場",
 "en": "North District Market",
 "emoji": "🥟",
-"lat": 22.68077,
-"lon": 120.49266,
+"lat": 22.680869,
+"lon": 120.492933,
 "desc": "在地人的早餐和肉圓一級戰區，從一顆肉圓開始認識「阿猴」最對味。",
 "descEn": "A local market and 'bawan battleground' — the tastiest way to meet old Ahou.",
 "rotY": 0,
@@ -354,8 +357,8 @@
 "name": "屏東糖廠冰店",
 "en": "Pingtung Sugar Factory Ice Shop",
 "emoji": "🍧",
-"lat": 22.66212,
-"lon": 120.49239,
+"lat": 22.662093,
+"lon": 120.492351,
 "desc": "台糖屏東糖廠廠區裡的冰店，糖廠冰品是很多屏東人的夏日回憶。",
 "descEn": "The ice shop inside the Taiwan Sugar factory — a sweet Pingtung summer memory.",
 "rotY": 0,
@@ -374,7 +377,11 @@
 "lat": 22.6609,
 "lon": 120.4935,
 "desc": "日治時期阿緱製糖所的辦公廳舍，1938～1940 年陸續建成，共 5 棟灰瓦長屋：1 號棟為加強磚造、形式最講究，5 號棟是唯一的二層樓，閣樓有高窗。早年多作研究室，後來成為屏東糖廠的辦公室。",
-"descEn": "Office halls of the Japanese-era Ahou Sugar Works, built 1938–1940: five grey-tiled long halls. Hall 1 is reinforced brick and the most refined; Hall 5 is the only two-storey one, with attic clerestory windows. Once research labs, later the Pingtung Sugar Factory offices."
+"descEn": "Office halls of the Japanese-era Ahou Sugar Works, built 1938–1940: five grey-tiled long halls. Hall 1 is reinforced brick and the most refined; Hall 5 is the only two-storey one, with attic clerestory windows. Once research labs, later the Pingtung Sugar Factory offices.",
+"dropWays": [
+1276696879,
+1414191191
+]
 },
 {
 "id": "sugarmuseum",
@@ -421,7 +428,15 @@
 120.503994
 ]
 ],
-"rotY": 0
+"rotY": 0,
+"dropWays": [
+1255504377,
+1267856875,
+1255504379,
+523825118,
+1270897661,
+1273633585
+]
 },
 {
 "id": "fuxing",
@@ -432,7 +447,7 @@
 "name": "屏東市復興國小",
 "en": "Fuxing Elementary School",
 "emoji": "🏫",
-"lat": 22.659731,
+"lat": 22.659749,
 "lon": 120.486075,
 "desc": "位在屏東市復興路 376 號的國民小學。四棟米白色校舍圍出中庭，面向中庭的一側是有柱列與欄杆的開放走廊，外牆則是窗帶和水平遮陽板，轉角立著粉紅框的樓梯間；南棟和東棟屋頂鋪滿太陽能板，中庭中軸是一列方形草地與大樹。西南角是非營利幼兒園，西側有 PU 跑道操場和籃球場，東北角還有游泳池。",
 "descEn": "An elementary school at No. 376 Fuxing Road. Four cream classroom blocks frame a courtyard, with open colonnaded corridors facing inward, sun-shaded windows outside and pink-framed stair towers at the corners; solar panels cover the south and east roofs, and a row of square lawns with big trees runs down the middle of the courtyard. A public kindergarten sits in the southwest corner, with a running track and basketball courts to the west and a swimming pool to the northeast.",
