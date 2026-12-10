@@ -655,9 +655,9 @@ function theater(g) {
     extrudePoly(s, scl(pts, 1.012), .5, '#cfd2d4', h); // 屋頂底板
     for (const e of along(pts)) {
       const ry = -Math.atan2(e.nz, e.nx);
-      B(s, FIN, 2.4, h + 1, .75, e.x + e.nx * .3, 0, e.z + e.nz * .3, ry); // 垂直鰭柱（垂直外牆）
-      B(s, FRAME, 9.5, .45, .8, e.x - e.nx * 3.4, h + .5, e.z - e.nz * 3.4, ry); // 屋頂橫梁（垂直外緣向內）
-      B(s, FRAME, e.L + .3, .9, 1.1, e.x + e.nx * .9, h + .3, e.z + e.nz * .9, -Math.atan2(e.tz, e.tx)); // 外框梁
+      B(s, FIN, 3, h + 1.2, .95, e.x + e.nx * .6, 0, e.z + e.nz * .6, ry); // 垂直鰭柱（垂直外牆）
+      B(s, FRAME, 13, .8, .9, e.x - e.nx * 3.5, h + .45, e.z - e.nz * 3.5, ry); // 挑出外牆的大型屋頂橫梁 // 屋頂橫梁（垂直外緣向內）
+      B(s, FRAME, e.L + .3, 1.3, 1.5, e.x + e.nx * 1.8, h + .2, e.z + e.nz * .9, -Math.atan2(e.tz, e.tx)); // 外框梁
     }
     for (const [cx, cz, w, d, hv] of o.plat || []) { // 屋頂紅框平台
       B(s, '#b5533c', w + 1.4, 1.3, d + 1.4, cx, h + .2, cz); B(s, '#9ea3a6', w, .4, d, cx, h + 1.4, cz);
@@ -676,8 +676,11 @@ function theater(g) {
   // 兩棟之間偏北的兩座紅磚方盒（左低右高）
   for (const [x, z, w, d, h] of [[-1.5, -17, 15, 20, 11], [18, -19.5, 14.5, 19, 14]]) {
     B(s, BRICK2, w, h, d, x, 0, z); B(s, '#b5533c', w + .8, .8, d + .8, x, h, z); B(s, '#9ea3a6', w - 1, .4, d - 1, x, h + .8, z);
-    for (let k = 0; k < 3; k++) B(s, '#3a4650', 1.6, h * .5, .3, x - w / 2 + 3 + k * 3.6, h * .3, z + d / 2 + .1);
+    B(s, '#3a4046', w + .8, 1.2, d + .8, x, h - 1.2, z); // 深色女兒牆帶
+    B(s, '#4a5760', w * .72, 1.5, .3, x, h * .55, z + d / 2 + .1); B(s, '#4a5760', 1.2, h * .35, .3, x + w * .36 + .9, h * .3, z + d / 2 + .1); // 帶狀長窗與直窗
+    B(s, '#4a5760', .3, 1.5, d * .6, x + w / 2 + .1, h * .55, z); // 側面長窗
   }
+  B(s, '#6f767c', 5.5, 7, 9, 8.5, 0, -16); B(s, '#59616a', 5.8, .5, 9.3, 8.5, 7, -16); // 兩磚盒之間的灰色連接塊
   // 兩翼之間的石材鋪面與圓形廣場同心鋪面
   B(s, '#dcd8cc', 54, .22, 78, 0, 0, 7);
   const pcx = 0, pcz = 20;
@@ -700,6 +703,15 @@ function theater(g) {
     seg('#59616a', len, .8, .2, .3, 2.6); // 外側欄杆
     seg('#59616a', len, .8, .2, .3, -2.6); // 內側欄杆
     if (Math.round((a - 175) / STEP) % 4 === 0 && y0 > 1.4) C(s, '#dfe0de', .6, y0 - 1.1, pcx + (R - 1.6) * Math.cos(t0), 0, pcz + (R - 1.6) * Math.sin(t0), 8); // 白色圓柱
+  }
+  // 天橋沿西翼 S 形立面延伸：深色厚橋身＋白橋面＋玻璃欄杆，下方是一排白色圓柱（實景照片的長廊）
+  const SE = [[-18.4, -21.8], [-27, -13.6], [-27, -9.6], [-25.5, .6], [-21.4, 10.8], [-21.4, 24], [-25.5, 32], [-30, 40.4]];
+  for (let i = 0; i < SE.length - 1; i++) {
+    const [x0, z0] = SE[i], [x1, z1] = SE[i + 1], L = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0) / L, tz = (z1 - z0) / L, nx = tz, nz = -tx;
+    const mx = (x0 + x1) / 2 + nx * 2.8, mz = (z0 + z1) / 2 + nz * 2.8, yaw = -Math.atan2(tz, tx);
+    B(s, WK, L + .4, 1.1, 4.4, mx, 4.9, mz, yaw); B(s, WT, L + .4, .3, 4.8, mx, 6, mz, yaw);
+    B(s, '#59616a', L + .4, .8, .2, mx + nx * 2.3, 6.3, mz + nz * 2.3, yaw);
+    for (let u = 0; u < L; u += 5) C(s, '#dfe0de', .6, 4.9, x0 + tx * u + nx * 4.6, 0, z0 + tz * u + nz * 4.6, 8);
   }
   // 天橋東端的落地小平台
   { const t = A_LOW * PI / 180; B(s, '#cfcdc6', 5.4, .35, 4, pcx + R * Math.cos(t), 0, pcz + R * Math.sin(t) + 2, -(t - PI / 2)); }
