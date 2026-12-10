@@ -659,17 +659,19 @@ function theater(g) {
     B(s, BRICK2, w, h, d, x, 0, z); B(s, '#b5533c', w + .8, .8, d + .8, x, h, z); B(s, '#9ea3a6', w - 1, .4, d - 1, x, h + .8, z);
     for (let k = 0; k < 4; k++) B(s, '#3a4650', 1.6, h * .5, .3, x - w / 2 + 3 + k * 3.2, h * .35, z + d / 2 + .1);
   }
+  // 紅磚方盒上的 LED 看板
+  B(s, '#1d2430', 9, 5, .6, 1.8, 21, -8.2); B(s, '#d9645a', 8, 1.4, .3, 1.8, 22.2, -7.8); B(s, '#4a6fd8', 8, 1.4, .3, 1.8, 20.6, -7.8);
   // 圓形廣場與同心鋪面
   C(s, '#d8d3c7', 21, .3, 6.8, 0, 17.2, 40); C(s, '#c6c0b2', 17, .34, 6.8, 0, 17.2, 40); C(s, '#d8d3c7', 13, .38, 6.8, 0, 17.2, 40);
   // 弧形長廊挑簷：沿廣場西南側環抱，深色厚簷＋白柱
-  const R = 23, pcx = 6.8, pcz = 17.2;
-  for (let a = 95; a < 250; a += 5) {
-    const t0 = a * PI / 180, t1 = (a + 5) * PI / 180;
+  const R = 22, pcx = 6.8, pcz = 17.2;
+  for (let a = 188; a < 352; a += 4) {
+    const t0 = a * PI / 180, t1 = (a + 4) * PI / 180;
     const x0 = pcx + R * Math.cos(t0), z0 = pcz + R * Math.sin(t0), x1 = pcx + R * Math.cos(t1), z1 = pcz + R * Math.sin(t1);
     const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + .3;
     B(s, '#2c3042', len, 1.1, 6.5, mx, 6.2, mz, -Math.atan2(z1 - z0, x1 - x0));
     B(s, '#e4e6e8', len, .35, 6.9, mx, 7.3, mz, -Math.atan2(z1 - z0, x1 - x0));
-    if ((a / 5) % 2 === 0) C(s, '#dfe0de', .6, 6.2, pcx + (R - 2.5) * Math.cos(t0), 0, pcz + (R - 2.5) * Math.sin(t0), 8);
+    if ((a - 188) % 8 === 0) C(s, '#dfe0de', .6, 6.2, pcx + (R - 2.5) * Math.cos(t0), 0, pcz + (R - 2.5) * Math.sin(t0), 8);
   }
   // 入口台階與招牌
   B(s, '#cfcdc6', 22, .8, 4, -40, 0, 41); B(s, '#cfcdc6', 22, .4, 2, -40, 0, 43);
