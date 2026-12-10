@@ -663,19 +663,27 @@ function theater(g) {
   // 圓形廣場與同心鋪面
   const pcx = 0, pcz = 20;
   C(s, '#d8d3c7', 19, .3, pcx, 0, pcz, 40); C(s, '#c6c0b2', 15, .34, pcx, 0, pcz, 40); C(s, '#e6e2d8', 11, .38, pcx, 0, pcz, 40); C(s, '#c6c0b2', 7, .42, pcx, 0, pcz, 40);
-  // 弧形長廊挑簷：環抱廣場北側，深色厚簷＋白色圓柱
-  const R = 22;
-  for (let a = 175; a < 345; a += 5) {
-    const t0 = a * PI / 180, t1 = (a + 5) * PI / 180;
+  // 弧形天橋：從廣場東側（右、小棟西面）貼地起步，沿圓弧一路爬升，到北側（後方）達高處，再平順延伸到西半邊（左）
+  const R = 22, HI = 6, A_TOP = 270, A_LOW = 345, STEP = 2.5;
+  const hAt = a => a <= A_TOP ? HI : HI - (a - A_TOP) / (A_LOW - A_TOP) * (HI - .3);
+  const WK = '#2c3042', WT = '#e4e6e8';
+  for (let a = 175; a < A_LOW; a += STEP) {
+    const t0 = a * PI / 180, t1 = (a + STEP) * PI / 180, y0 = hAt(a), y1 = hAt(a + STEP);
     const x0 = pcx + R * Math.cos(t0), z0 = pcz + R * Math.sin(t0), x1 = pcx + R * Math.cos(t1), z1 = pcz + R * Math.sin(t1);
-    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + .3;
-    B(s, '#2c3042', len, 1.3, 6.5, mx, 6.2, mz, -Math.atan2(z1 - z0, x1 - x0));
-    B(s, '#e4e6e8', len, .35, 6.9, mx, 7.5, mz, -Math.atan2(z1 - z0, x1 - x0));
-    if ((a / 5) % 2 === 0) C(s, '#dfe0de', .6, 6.2, pcx + (R - 2.5) * Math.cos(t0), 0, pcz + (R - 2.5) * Math.sin(t0), 8);
+    const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + .25, my = (y0 + y1) / 2;
+    const yaw = -Math.atan2(z1 - z0, x1 - x0), pitch = Math.atan2(y1 - y0, len);
+    const seg = (c, w, h, d, dy, off) => { // off：沿徑向偏移（正值往圓外）
+      const m = B(s, c, w, h, d, mx + Math.cos((t0 + t1) / 2) * off, my + dy, mz + Math.sin((t0 + t1) / 2) * off, yaw);
+      m.rotation.order = 'YZX'; m.rotation.z = pitch;
+    };
+    seg(WK, len, 1.1, 5, -1.1, 0); // 深色厚橋身
+    seg(WT, len, .3, 5.4, 0, 0); // 白色橋面
+    seg('#59616a', len, .8, .2, .3, 2.6); // 外側欄杆
+    seg('#59616a', len, .8, .2, .3, -2.6); // 內側欄杆
+    if (Math.round((a - 175) / STEP) % 4 === 0 && y0 > 1.4) C(s, '#dfe0de', .6, y0 - 1.1, pcx + (R - 1.6) * Math.cos(t0), 0, pcz + (R - 1.6) * Math.sin(t0), 8); // 白色圓柱
   }
-  // 長廊東端的斜坡階梯（沿小棟西面上到長廊平台）與欄杆
-  add(s, BOXC, '#cfcdc6', 19.2, 3.1, 24, 3.6, .6, 19, 0, .32, 0);
-  B(s, '#59616a', .3, 1.1, 18, 17.5, 3.4, 24, 0).rotation.x = .32;
+  // 天橋東端的落地小平台
+  { const t = A_LOW * PI / 180; B(s, '#cfcdc6', 5.4, .35, 4, pcx + R * Math.cos(t), 0, pcz + R * Math.sin(t) + 2, -(t - PI / 2)); }
   // 入口台階與招牌（大棟南面西側）
   B(s, '#cfcdc6', 20, .8, 4, -47, 0, -2); B(s, '#cfcdc6', 20, .4, 2, -47, 0, 0);
   sign(s, '屏東演藝廳', 14, 2.6, -47, 12, -2.6, '#ffffff', '#6a3fa0', 0);
