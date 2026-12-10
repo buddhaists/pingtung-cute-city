@@ -629,42 +629,61 @@ function station(g) {
 }
 
 function theater(g) {
-  // 依實景照片：兩棟白色鰭柱量體（屋頂白色格柵＋紅框平台）、內藏紅磚色方盒、兩棟間以弧形挑簷長廊圍出圓形廣場
+  // 依 Google 衛星平面圖（約 4.9 px/m，圖上為本地座標：+x 向右、+z 向下＝開口朝街）：
+  // 西翼（左）＝約 59×71 m 的大棟，東側邊緣呈 S 形；東翼（右）＝上窄下寬、西側邊緣呈反向 S 形；
+  // 兩翼之間靠北有兩座紅磚方盒，三面圍出開口朝民生路的 U 形，中央是圓形廣場。
   const s = sub(g, 0, 0, 0, -.59);
   const FIN = '#e9e9e5', FRAME = '#f5f4f0', BRICK = '#8f4638', BRICK2 = '#a2503f', GLS = '#41525e';
-  const block = (cx, cz, w, d, h, o = {}) => {
-    B(s, '#2f3b44', w - 3, 4.6, d - 3, cx, 0, cz); // 一樓深色玻璃帷幕
-    B(s, GLS, w - 5, h - 4, d - 5, cx, 4.6, cz); // 鰭柱後方的玻璃牆
-    // 垂直白色鰭柱（四面）
-    for (let x = cx - w / 2; x <= cx + w / 2 + .1; x += 2.5) for (const z of [cz - d / 2, cz + d / 2]) B(s, FIN, .8, h + 1, 1.7, x, 0, z);
-    for (let z = cz - d / 2 + 2.5; z < cz + d / 2 - 1; z += 2.5) for (const x of [cx - w / 2, cx + w / 2]) B(s, FIN, 1.7, h + 1, .8, x, 0, z);
-    // 樓層水平帶
-    for (const y of [4.6, h * .55]) B(s, '#d7d8d6', w + .6, .5, d + .6, cx, y, cz);
-    // 屋頂格柵：外框梁＋密集橫梁
-    B(s, FRAME, w + 1.2, .9, 1.2, cx, h + .6, cz - d / 2); B(s, FRAME, w + 1.2, .9, 1.2, cx, h + .6, cz + d / 2);
-    B(s, FRAME, 1.2, .9, d + 1.2, cx - w / 2, h + .6, cz); B(s, FRAME, 1.2, .9, d + 1.2, cx + w / 2, h + .6, cz);
-    for (let z = cz - d / 2 + 2.6; z < cz + d / 2 - 1; z += 2.6) B(s, FRAME, w, .45, .5, cx, h + 1.1, z);
-    // 屋頂紅框平台
-    B(s, '#b5533c', w * .55, 1.3, d * .5, cx, h + .2, cz); B(s, '#9ea3a6', w * .55 - 1.4, .4, d * .5 - 1.4, cx, h + 1.3, cz);
-    if (o.hvac) for (let i = 0; i < 3; i++) B(s, '#c9ccce', 3.6, 1.6, 2.6, cx - 4 + i * 4.2, h + 1.6, cz + d * .25 - 3, 0);
-    // 紅磚面板（鰭柱缺口處露出）
-    for (const [bw, bh, bx, by, bz] of o.panels || []) B(s, BRICK, bw, bh, 1.2, cx + bx, by, cz + bz);
+  const cen = pts => [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+  const scl = (pts, f) => { const [cx, cz] = cen(pts); return pts.map(([x, z]) => [cx + (x - cx) * f, cz + (z - cz) * f]); };
+  const area = pts => pts.reduce((a, [x, z], i) => { const [x2, z2] = pts[(i + 1) % pts.length]; return a + (x * z2 - x2 * z); }, 0);
+  // 沿多邊形外緣：每 gap 公尺取一點，回傳 {x,z,nx,nz,tx,tz}（n＝向外法線）
+  const along = (pts, gap = 2.5) => {
+    const sg = area(pts) > 0 ? 1 : -1, out = [];
+    pts.forEach(([x0, z0], i) => {
+      const [x1, z1] = pts[(i + 1) % pts.length], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / gap));
+      const tx = (x1 - x0) / L, tz = (z1 - z0) / L;
+      for (let k = 0; k < n; k++) { const t = (k + .5) / n; out.push({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, nx: sg * tz, nz: -sg * tx, tx, tz, L: L / n }); }
+    });
+    return out;
   };
-  // 空拍圖：左棟（大）是東西向的長條量體、右棟（小）較方正且往南凸出；兩棟之間的缺口圍出圓形廣場（+z 為廣場開口、街道方向）
-  block(-30, -23, 80, 38, 18, { panels: [[14, 6, 16, 8, 19.3]] });
-  block(46, 19, 48, 42, 15, { hvac: true, panels: [[16, 6, -8, 5.5, 21.3], [10, 5, 8, 9.5, 21.3]] });
-  // 小棟面向廣場（西面）的紅磚面板
-  B(s, BRICK, 1.2, 7, 16, 21.6, 4.6, 26); B(s, BRICK, 1.2, 5, 10, 21.6, 10, 12);
-  // 內部紅磚方盒：在大棟東端探出屋頂、由高而低階梯狀排列
-  for (const [x, z, w, d, h] of [[18, -26, 20, 18, 22], [36, -30, 14, 14, 15], [36, -14, 12, 12, 10]]) {
+  // 鰭柱棟：玻璃核心＋外緣垂直鰭柱＋屋頂格柵與紅框平台
+  const wing = (pts, h, o = {}) => {
+    extrudePoly(s, scl(pts, 1.01), 4.6, '#2f3b44'); // 一樓深色玻璃帷幕
+    extrudePoly(s, pts, h, GLS);
+    for (const y of [4.6, h * .55]) extrudePoly(s, scl(pts, 1.012), .5, '#d7d8d6', y); // 樓層水平帶
+    extrudePoly(s, scl(pts, 1.012), .5, '#cfd2d4', h); // 屋頂底板
+    for (const e of along(pts)) {
+      const ry = -Math.atan2(e.nz, e.nx);
+      B(s, FIN, 2.4, h + 1, .75, e.x + e.nx * .3, 0, e.z + e.nz * .3, ry); // 垂直鰭柱（垂直外牆）
+      B(s, FRAME, 9.5, .45, .8, e.x - e.nx * 3.4, h + .5, e.z - e.nz * 3.4, ry); // 屋頂橫梁（垂直外緣向內）
+      B(s, FRAME, e.L + .3, .9, 1.1, e.x + e.nx * .9, h + .3, e.z + e.nz * .9, -Math.atan2(e.tz, e.tx)); // 外框梁
+    }
+    for (const [cx, cz, w, d, hv] of o.plat || []) { // 屋頂紅框平台
+      B(s, '#b5533c', w + 1.4, 1.3, d + 1.4, cx, h + .2, cz); B(s, '#9ea3a6', w, .4, d, cx, h + 1.4, cz);
+      if (hv) for (let i = 0; i < 3; i++) B(s, '#c9ccce', 3.6, 1.6, 2.6, cx - w * .25 + i * w * .25, h + 1.8, cz + d * .2, 0);
+    }
+    for (const [x, z, w, d] of o.slats || []) for (let zz = z + 1; zz < z + d; zz += 2.5) B(s, FRAME, w, .45, .55, x + w / 2, h + .5, zz); // 整片橫向格柵
+  };
+  // 西翼（左）：東緣（面向廣場）為 S 形
+  wing([[-73.5, -30], [-14.3, -30], [-18.4, -21.8], [-27, -13.6], [-27, -9.6], [-25.5, .6], [-21.4, 10.8], [-21.4, 24], [-25.5, 32], [-30, 40.4], [-73.5, 41.4]], 17,
+    { plat: [[-49.5, 5, 29, 50, false]] });
+  // 東翼（右）：上窄（x 28.6–58）下寬（x 22–67），西緣為反向 S 形
+  wing([[28.6, -30], [58, -30], [58, -6], [67, -6], [67, 30], [26, 30], [22.4, 22], [22.4, 10.8], [26, .6], [31, -10], [31.6, -21.8]], 15,
+    { plat: [[45, 8, 24, 16, true]], slats: [[30, -29, 28, 22]] });
+  // 朝街端面與朝廣場面的紅磚面板
+  B(s, BRICK, 22, 8, 1.2, -42, 4.6, 41.9); B(s, BRICK, 1.2, 7, 12, 22.2, 4.6, 12); B(s, BRICK, 14, 6, 1.2, 46, 4.6, 30.4);
+  // 兩棟之間偏北的兩座紅磚方盒（左低右高）
+  for (const [x, z, w, d, h] of [[-1.5, -17, 15, 20, 11], [18, -19.5, 14.5, 19, 14]]) {
     B(s, BRICK2, w, h, d, x, 0, z); B(s, '#b5533c', w + .8, .8, d + .8, x, h, z); B(s, '#9ea3a6', w - 1, .4, d - 1, x, h + .8, z);
-    for (let k = 0; k < 3; k++) B(s, '#3a4650', 1.6, h * .5, .3, x - w / 2 + 3 + k * 3.2, h * .35, z + d / 2 + .1);
+    for (let k = 0; k < 3; k++) B(s, '#3a4650', 1.6, h * .5, .3, x - w / 2 + 3 + k * 3.6, h * .3, z + d / 2 + .1);
   }
-  // 圓形廣場與同心鋪面
+  // 兩翼之間的石材鋪面與圓形廣場同心鋪面
+  B(s, '#dcd8cc', 54, .22, 78, 0, 0, 7);
   const pcx = 0, pcz = 20;
-  C(s, '#d8d3c7', 19, .3, pcx, 0, pcz, 40); C(s, '#c6c0b2', 15, .34, pcx, 0, pcz, 40); C(s, '#e6e2d8', 11, .38, pcx, 0, pcz, 40); C(s, '#c6c0b2', 7, .42, pcx, 0, pcz, 40);
+  C(s, '#d8d3c7', 18.4, .3, pcx, 0, pcz, 40); C(s, '#c6c0b2', 14.5, .34, pcx, 0, pcz, 40); C(s, '#e6e2d8', 10.5, .38, pcx, 0, pcz, 40); C(s, '#c6c0b2', 6.5, .42, pcx, 0, pcz, 40);
   // 弧形天橋：從廣場東側（右、小棟西面）貼地起步，沿圓弧一路爬升，到北側（後方）達高處，再平順延伸到西半邊（左）
-  const R = 22, HI = 6, A_TOP = 270, A_LOW = 345, STEP = 2.5;
+  const R = 21, HI = 6, A_TOP = 270, A_LOW = 345, STEP = 2.5;
   const hAt = a => a <= A_TOP ? HI : HI - (a - A_TOP) / (A_LOW - A_TOP) * (HI - .3);
   const WK = '#2c3042', WT = '#e4e6e8';
   for (let a = 175; a < A_LOW; a += STEP) {
@@ -684,10 +703,10 @@ function theater(g) {
   }
   // 天橋東端的落地小平台
   { const t = A_LOW * PI / 180; B(s, '#cfcdc6', 5.4, .35, 4, pcx + R * Math.cos(t), 0, pcz + R * Math.sin(t) + 2, -(t - PI / 2)); }
-  // 入口台階與招牌（大棟南面西側）
-  B(s, '#cfcdc6', 20, .8, 4, -47, 0, -2); B(s, '#cfcdc6', 20, .4, 2, -47, 0, 0);
-  sign(s, '屏東演藝廳', 14, 2.6, -47, 12, -2.6, '#ffffff', '#6a3fa0', 0);
-  for (const [x, z] of [[-60, 6], [-30, 34], [-8, 44], [14, 46], [76, 14], [-76, -10]]) tree(s, x, z, 1.1, 0);
+  // 入口台階與招牌（西翼朝街端面）
+  B(s, '#cfcdc6', 20, .8, 4, -42, 0, 43.4); B(s, '#cfcdc6', 20, .4, 2, -42, 0, 45.4);
+  sign(s, '屏東演藝廳', 14, 2.6, -42, 12, 43.2, '#ffffff', '#6a3fa0', 0);
+  for (const [x, z] of [[-82, 12], [-84, -22], [-60, 54], [-34, 56], [-8, 50], [14, 52], [40, 46], [62, 44], [76, 14], [76, -12]]) tree(s, x, z, 1.1, 0);
 }
 
 function park(g, shrine) {
