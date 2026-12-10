@@ -721,6 +721,61 @@ function theater(g) {
   for (const [x, z] of [[-82, 12], [-84, -22], [-60, 54], [-34, 56], [-8, 50], [14, 52], [40, 46], [62, 44], [76, 14], [76, -12]]) tree(s, x, z, 1.1, 0);
 }
 
+
+// 垂直布旗（直排文字）
+function banner(g, lines, w, h, x, y, z, bg, fg, ry = 0) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w);
+  const c = cv.getContext('2d'); c.fillStyle = bg; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const chars = [...lines]; const fs = Math.min(cv.width * .56, cv.height * .8 / chars.length); c.font = `900 ${fs}px "Noto Sans TC",sans-serif`;
+  chars.forEach((ch, i) => c.fillText(ch, cv.width / 2, cv.height * .1 + fs * (i + .6)));
+  c.fillStyle = '#ffcf4a'; c.fillRect(0, cv.height - 18, cv.width, 18);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
+}
+function artshall(g) {
+  // 依實景照片與 OSM 建物輪廓（約 64×36 m，微偏 5°）：三層樓白色出挑屋頂、六根白色方柱、
+  // 中央大面窗牆與兩側彩色窗框方格（黃／青／藍／橘／綠）、一樓玻璃門廳與赭黃側牆、兩面直式布旗、前方白色寬階與彩色立體字招牌
+  const s = sub(g, -5.5, 0, -6, .094);
+  const W = 64, D = 36, H = 15, FZ = D / 2, WALL = '#ebe3cf', CREAM = '#efe2bf';
+  const COL = ['#e8c33a', '#3aa6a6', '#3b7fd1', '#e8762c', '#4aa86a', '#d9534f', '#e8c33a', '#3b7fd1'];
+  B(s, WALL, W - 2, H - 1.6, D - 3.2, 0, 0, -.3);
+  B(s, '#e1bb6e', W - 1.6, 4.5, D - 3.4, 0, 0, -.3); // 一樓赭黃底
+  // 屋頂：白色厚板＋米色底面＋屋頂探照燈
+  B(s, CREAM, W + 4.6, .3, D + 3.6, 0, H - 1.9, 0); B(s, '#f7f7f4', W + 5, 1.7, D + 4, 0, H - 1.6, 0);
+  for (let x = -28; x <= 28; x += 8) { B(s, '#2b2b2b', 1, 1, .8, x, H + .1, FZ + 1.4); S(s, '#fff7c2', .35, x, H + 1.3, FZ + 1.4); }
+  // 六根白色方柱（前立面）＋兩側柱列
+  for (const x of [-29.6, -19.8, -9.7, 9.9, 20, 29.9]) B(s, '#f4f4f1', 1.4, H - 1.6, 1.4, x, 0, FZ - .7);
+  for (const sx of [-1, 1]) for (let z = -FZ + 6; z < FZ - 4; z += 9) B(s, '#f4f4f1', 1.2, H - 1.6, 1.2, sx * (W / 2 - .6), 0, z);
+  // 彩色窗框方格
+  const cells = (g2, x0, x1, z, ry = 0) => {
+    const n = Math.max(1, Math.round((x1 - x0) / 2.3)), cw = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) for (let r = 0; r < 3; r++) {
+      const cx = x0 + (i + .5) * cw, y = 4.9 + r * 2.7, k = (i * 7 + r * 3 + Math.round(x0)) & 7;
+      const frame = k < 6 ? COL[k] : '#c9c4b2', glass = (i + r) % 3 === 0 ? '#8fb4c4' : '#d9d2bd';
+      const a = B(g2, frame, cw - .3, 2.4, .25, cx, y, z), b = B(g2, glass, cw - .85, 1.8, .3, cx, y + .3, z + .02);
+      if (ry) { a.rotation.y = ry; b.rotation.y = ry; }
+    }
+  };
+  cells(s, -29, -20.5, FZ - 1.4); cells(s, -19, -10.5, FZ - 1.4); cells(s, -9, 9.2, FZ - 1.4); cells(s, 10.6, 19.4, FZ - 1.4); cells(s, 20.6, 29, FZ - 1.4);
+  B(s, '#f4f4f1', W - 2, .5, .5, 0, 4.4, FZ - .5); B(s, '#f4f4f1', W - 2, .5, .5, 0, 9.4, FZ - .5); // 樓層橫帶
+  for (const sx of [-1, 1]) { const sg = sub(s, sx * (W / 2 - 1.6), 0, 0, sx * PI / 2); cells(sg, -D / 2 + 3, D / 2 - 3, 0); } // 側立面窗格
+  // 一樓：玻璃門廳與兩側赭黃牆
+  B(s, '#2d4a56', 19, 4.2, .4, 0, .2, FZ - 1.3); B(s, '#4a8f98', 9.4, 4.2, .4, -14.7, .2, FZ - 1.3); B(s, '#4a8f98', 9.4, 4.2, .4, 15, .2, FZ - 1.3);
+  for (const x of [-4, 0, 4]) B(s, '#9fb8c0', .15, 3.6, .45, x, .4, FZ - 1.1);
+  // 兩面直式布旗
+  banner(s, '紙風車幻想曲', 5, 10.5, -14.7, 8.2, FZ + 1, '#1b2342', '#ffffff');
+  banner(s, '屏東藝術館', 5, 10.5, 15, 8.2, FZ + 1, '#14274e', '#ffcf4a');
+  // 前方白色寬階、護欄墩與停車場標線
+  for (let k = 0; k < 3; k++) B(s, '#f3f3f0', W + 4, .22, 8 - k * 2, 0, k * .22, FZ + 4 + k);
+  for (let x = -26; x <= 26; x += 8.7) { B(s, '#f1f1ee', 3.4, 1.1, .6, x, 0, FZ + 12); B(s, '#8a8f94', 2.4, .35, .1, x, .5, FZ + 12.35); }
+  B(s, '#9a9a96', W + 6, .06, 14, 0, 0, FZ + 21); for (let x = -28; x <= 28; x += 7) B(s, '#e8d27a', .25, .08, 9, x, .07, FZ + 21);
+  // 右前方「屏東藝術館」彩色立體字招牌
+  B(s, '#f7f7f4', 15, .9, 1.4, 38, 0, FZ + 12); sign(s, '屏東藝術館', 13, 3.4, 38, 1.1, FZ + 12.9, '#ffffff', '#d9482b');
+  for (const [x, z, sc] of [[-40, FZ + 6, 1.5], [-46, -6, 1.3], [44, FZ + 3, 1.6], [48, -10, 1.3], [-38, -FZ - 6, 1.2]]) tree(s, x, z, sc, 0);
+}
+
 function park(g, shrine) {
   C(g, '#d9cfbf', 6, .6, 0, 0, 0, 6);
   for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; C(g, '#c0392b', .35, 4.4, Math.cos(a) * 4, .6, Math.sin(a) * 4, 8); }
@@ -1438,7 +1493,7 @@ function school(g) {
 
 const BUILDERS = {
   sugaroffice, sugarmuseum, university, school, yokebridge,
-  victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, river, market, sugar, craft,
+  victory, tobacco, countypark, library, nightmarket, academy, gate, museum, station, theater, artshall, river, market, sugar, craft,
   cifeng, haifeng, yuhuang,
   temple: (g, lm) => temple(g, false),
   zongsheng,

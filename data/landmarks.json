@@ -61,6 +61,21 @@
 "clearBld": true
 },
 {
+"id": "artshall",
+"cat": "city",
+"model": "artshall",
+"clear": 48,
+"name": "屏東藝術館",
+"en": "Pingtung Performing Arts Hall",
+"emoji": "🎨",
+"lat": 22.6769961,
+"lon": 120.4771783,
+"desc": "三層樓的白色出挑屋頂、彩色窗框方格牆和兩面大布旗，是屏東市區熟悉的表演藝術場館；整修重新開幕後，劇場與展演活動又熱鬧了起來。",
+"descEn": "A three-storey venue with a broad white roof overhang, a wall of colourful window frames and big hanging banners — a familiar stage for Pingtung's performing arts.",
+"rotY": 0,
+"clearBld": true
+},
+{
 "id": "academy",
 "cat": "heritage",
 "model": "academy",
