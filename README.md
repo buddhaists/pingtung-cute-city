@@ -16,6 +16,7 @@
 | `raw/nlsc.json` | 由 `scripts/build_nlsc.py` 產生：依內政部國土測繪中心電子地圖與正射影像還原的景點周邊建物、綠地、樹木 |
 | `raw/terrain/*.png` | AWS Terrain Tiles 高度圖（zoom 11） |
 | `scripts/build_nlsc.py` | 下載國土測繪中心 WMTS 圖磚（快取在 `raw/nlsc_tiles/`，不進版控），分析出景點周邊的建物與樹冠 |
+| `scripts/build_victory.py` | 勝利星村園區（勝利區、遺構公園、成功區）：依電子地圖與正射影像產生每棟眷舍與老樹的位置，輸出 `data/victory.json` |
 | `scripts/build_map.py` | 把原始資料轉成 `map.json`，並補上透天厝、樹與巴士路線 |
 | `scripts/build_terrain.py` | 把高度圖與區域資料轉成 `terrain.json`（城市範圍壓平、山區略為誇張 1.12 倍） |
 
@@ -65,6 +66,24 @@ python scripts/build_terrain.py
 ```
 
 資料依政府資料開放授權條款第 1 版使用，出處標示為「內政部國土測繪中心」（畫面下方的 credit 已加上）。
+
+## 勝利星村園區
+
+勝利星村不是單一建築，而是跨好幾個街廓的園區。`landmarks.json` 裡勝利星村的 `areas` 是各分區的範圍（以景點座標為原點的公尺座標，x 向東、z 向南）：
+
+| 分區 | 內容 |
+|---|---|
+| 勝利區（中山路兩側，勝利路～康定街） | 日式眷舍群、將軍之屋暨服務中心（藍瓦白牆紅門、榕樹、防空洞、白玉蘭）、插畫標出的名木（鳳凰木、黃花風鈴木、荔枝、蓮霧、芒果、雞蛋花、南洋杉、相思樹、桃花心木） |
+| 遺構公園（勝利路北側） | 只剩牆身的眷舍遺構、裝置藝術《向左走向右走》《造飛機》、停車場 |
+| 成功區（成功路與中山路口） | 首批日軍官舍群與方格圍牆、第八聯隊隊長官舍、孫立人將軍行館與樟樹 |
+
+`build_map.py` 會把 `areas` 整塊清空（不補房子與樹），園區內容由 `js/models.js` 的 `victory()` 依 `data/victory.json` 蓋出來。
+修改範圍後依序執行：
+
+```powershell
+python scripts/build_victory.py
+python scripts/build_map.py
+```
 
 ## 發布到 GitHub Pages
 

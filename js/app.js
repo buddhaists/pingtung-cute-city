@@ -80,6 +80,9 @@ try {
     lbar.style.width = 60 + (tot ? g / tot * 40 : Math.min(38, g / 34000)) + '%';
     lmsg.textContent = `正在堆出大武山… ${(g / 1048576).toFixed(1)} MB`;
   });
+  // 勝利星村園區的眷舍與老樹（scripts/build_victory.py）
+  const vic = LMS.find(l => l.id === 'victory');
+  if (vic) vic.area = await loadJSON('data/victory.json', () => {});
 } catch (e) {
   lmsg.textContent = '地圖資料載入失敗，請重新整理頁面。'; throw e;
 }
@@ -586,7 +589,8 @@ for (const lm of LMS) {
   g.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(g);
   // 大門：以景點招牌為準。招牌若背對外側就翻面，讓字從外面看是由左到右；鏡頭站在招牌外側往內看
-  const ctr = bb.getCenter(new THREE.Vector3());
+  // 跨多個街廓的園區用模型指定的焦點，不用整體外框中心
+  const ctr = g.userData.focus ? g.localToWorld(g.userData.focus.clone()) : bb.getCenter(new THREE.Vector3());
   let gate = null;
   g.traverse(o => {
     if (gate || !o.userData.isSign) return;
@@ -609,7 +613,7 @@ const ANIMALS = {};
   const spots = {
     monkey: (() => { const p = LM.pingtungpark.pos; return new THREE.Vector3(p.x + 24 * Math.cos(.3 + Math.PI / 4), 0, p.z + 22 * Math.sin(.3 + Math.PI / 4)); })(),
     egret: LM.wannian.pos.clone().add(new THREE.Vector3(30, 0, 18)),
-    cat: LM.victory.g.localToWorld(new THREE.Vector3(32, 7.6, -29)),
+    cat: LM.victory.g.localToWorld(LM.victory.g.userData.catSpotLocal.clone()), // 勝利星村一棟眷舍的屋脊上
   };
   const lift = { monkey: 9.5, egret: .3, cat: 0 };
   for (const [k, p] of Object.entries(spots)) {

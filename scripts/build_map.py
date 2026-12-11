@@ -207,6 +207,17 @@ for lm in LMS:
     elif lm["clear"] > 0:
         x, z = lm_pos[lm["id"]]
         mark_seg(x, z, x + .01, z, lm["clear"], 5)
+    # 跨好幾個街廓的園區（例如勝利星村）：areas 是以景點為原點的公尺座標多邊形，整塊清空，道路與河道保留
+    for poly in (lm.get("areas") or {}).values():
+        x, z = lm_pos[lm["id"]]
+        pts = [(x + px, z + pz) for px, pz in poly]
+        xs = [p[0] for p in pts]; zs = [p[1] for p in pts]
+        i0, j0 = cell_of(min(xs), min(zs)); i1, j1 = cell_of(max(xs), max(zs))
+        for j in range(max(0, j0), min(GH, j1 + 1)):
+            cz = MINZ + (j + .5) * CELL
+            for i in range(max(0, i0), min(GW, i1 + 1)):
+                if grid[j * GW + i] in (0, 4) and pip(MINX + (i + .5) * CELL, cz, pts):
+                    grid[j * GW + i] = 5
 
 # ---------------- OSM 建築 ----------------
 BLD_T = ["yes", "apartments", "residential", "house", "school", "university", "hospital", "office",

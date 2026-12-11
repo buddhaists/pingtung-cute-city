@@ -108,40 +108,221 @@ function flowers(g, x0, z0, w, d, n = 30) {
   }
 }
 
-// ---------------- 招牌地標 1：勝利星村 ----------------
-function jhouse(g, x, z, ry, w = 11, d = 8, hip = true) {
-  const s = sub(g, x, 0, z, ry);
-  B(s, '#a5a9ad', w + 1.4, .6, d + 1.4);
-  B(s, '#f4ecdc', w, 3.4, d, 0, .6, 0);
-  B(s, '#7b5a3e', w + .08, 1.1, d + .08, 0, .6, 0);
-  for (const k of [-1, 1]) B(s, '#5d7186', 2.2, 1.3, .2, k * w * .27, 2.1, d / 2);
-  B(s, '#6d4c33', 1.6, 2.5, .2, 0, .6, d / 2 + .02);
-  if (hip) P(s, '#464d59', w + 2.4, 3.4, d + 2.4, 0, 4, 0);
-  else G(s, '#464d59', d + 2.4, 3, w + 2.4, 0, 4, 0, PI / 2);
-  for (let i = -w / 2 - 1.5; i <= w / 2 + 1.5; i += 1.5) B(s, '#b88b5e', .25, 1.1, .25, i, 0, d / 2 + 2.6);
-  return s;
+// ---------------- 招牌地標 1：勝利星村（勝利區、遺構公園、成功區） ----------------
+// 眷舍與老樹的位置來自 data/victory.json（scripts/build_victory.py 依國土測繪中心電子地圖、正射影像產生），
+// 範圍是 landmarks.json 的 areas；座標以景點為原點，x 向東、z 向南。
+const hipCache = {};
+// 寄棟（四坡）屋頂：底 1×1、高 1，屋脊沿 x，r 是屋脊半長（0～0.5）
+function HIP(r) {
+  r = Math.round(r * 20) / 20;
+  return hipCache[r] ||= (() => {
+    const A = [-.5, 0, .5], Bq = [.5, 0, .5], Cq = [.5, 0, -.5], D = [-.5, 0, -.5], E = [-r, 1, 0], F = [r, 1, 0];
+    const tri = [A, Bq, F, A, F, E, Cq, D, E, Cq, E, F, D, A, E, Bq, Cq, F];
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(), 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(tri.length * 2), 2)); // 跟其他零件一樣有 uv，bake() 才能合併
+    geo.computeVertexNormals(); return geo;
+  })();
 }
-function victory(g) {
-  // 依衛星圖：十字路口（東側南北向大路 x≈14~41、北側東西向路 z≈-21~-8）四周散落日式眷舍，深灰屋頂、綠樹包圍
-  const spots = [[-7, 7, 0, true, 14, 9], [-32, 10, 0, false, 12, 9], [-62, 10, 0, true, 12, 9], [-30, 23, PI / 2, false, 9, 7],
-  [-14, 52, 0, true, 14, 10], [-30, 56, 0, false, 11, 8], [-58, 40, 0, true, 12, 9],
-  [57, -1, 0, true, 13, 9], [57, 28, 0, false, 12, 9], [57, 54, 0, true, 13, 9],
-  [-39, -46, 0, true, 13, 9], [-64, -62, 0, false, 12, 8], [-9, -50, 0, false, 13, 9], [54, -58, 0, true, 13, 9]];
-  const hs = spots.map(([x, z, r, hip, w, d]) => jhouse(g, x, z, r, w, d, hip));
-  for (const [x, z, s] of [[-18, 30, 2], [-48, 28, 1.6], [6, 30, 1.8], [-22, -34, 2.2], [-52, -30, 1.6], [-70, 50, 1.4], [70, 14, 1.4], [72, 42, 1.4], [44, -40, 1.6], [-6, 70, 1.5], [-80, 0, 1.3]])
-    tree(g, x, z, s, 0);
-  // 草地小廣場與彩色陽傘
-  B(g, '#93c26a', 26, .2, 12, -20, 0, 32);
-  for (const [x, z, c] of [[-28, 31, '#ff7a59'], [-20, 34, '#ffcf4a'], [-12, 31, '#4aa8e8']]) {
-    C(g, '#ffffff', .12, 2.6, x, 0, z, 6); K(g, c, 2.4, 1.2, x, 2.4, z, 8); C(g, '#c99a6a', 1, .9, x, 0, z, 10);
+function hipRoof(g, c, w, d, h, y, x = 0, z = 0) { add(g, HIP(Math.max(0, (w - d) / (2 * w))), c, x, y, z, w, h, d); }
+const VIC = { wall: '#f4ecdb', wood: '#6e4d36', base: '#a49f97', roof: ['#5f6268', '#6b6c70', '#56595f'], win: '#7a5537', glass: '#c9dbe3' };
+// 日式眷舍：石砌基座、下半部雨淋板、米白灰泥牆、木框窗、黑瓦寄棟或切妻屋頂、玄關
+function vdorm(g, x, z, a, w, d, k) {
+  const s = sub(g, x, 0, z, -a), h = 3.1;
+  B(s, VIC.base, w + .6, .55, d + .6);
+  B(s, VIC.wall, w, h, d, 0, .55, 0);
+  B(s, VIC.wood, w + .06, 1.2, d + .06, 0, .55, 0);
+  for (const sx of [-1, 1]) B(s, VIC.wood, .28, h, .28, sx * w / 2, .55, d / 2);
+  const nw = Math.max(1, Math.floor(w / 4.2));
+  for (let i = 0; i < nw; i++) {
+    const u = (i + .5) / nw * w - w / 2;
+    for (const sz of [-1, 1]) {
+      B(s, VIC.win, 2, 1.5, .16, u, 1.9, sz * d / 2); B(s, VIC.glass, 1.6, 1.1, .2, u, 2.1, sz * d / 2);
+      B(s, VIC.win, .12, 1.1, .24, u, 2.1, sz * d / 2);
+    }
   }
-  for (const [x, z] of [[-40, -2], [8, -2]]) C(g, '#7b5a3e', .2, 5, x, 0, z, 6);
-  for (let i = 0; i <= 12; i++) lantern(g, -40 + i * 4, 4.4 - Math.sin(i / 12 * PI) * .8, -2, .45);
-  // 路口入口牌樓（面向東西向道路）
-  B(g, '#7b5a3e', .8, 6, .8, -12, 0, -5); B(g, '#7b5a3e', .8, 6, .8, 0, 0, -5); B(g, '#5b3f2a', 14, .9, 1.1, -6, 6, -5);
-  sign(g, '勝利星村', 9, 2, -6, 4.6, -5.6, '#fff6df', '#5b3a24', PI);
-  g.userData.catSpot = hs[0].localToWorld(new THREE.Vector3(0, 6.4, 0)).clone();
-  g.userData.catSpotLocal = new THREE.Vector3(-7, 6.4, 7);
+  const rc = VIC.roof[k % 3], gable = k % 4 === 1;
+  if (gable) { G(s, rc, d + 1.8, 2.6, w + 1.4, 0, h + .55, 0, PI / 2); B(s, rc, w + 1.6, .25, .5, 0, h + 3.05, 0); }
+  else { hipRoof(s, rc, w + 1.8, d + 1.8, 2.7, h + .55); B(s, rc, Math.max(.6, w - d) + .4, .3, .5, 0, h + 3.1, 0); }
+  // 玄關：正面中央凸出的小切妻
+  const px = (k % 2 ? 1 : -1) * w * .22;
+  B(s, VIC.wall, 2.8, 2.6, 2, px, .55, d / 2 + 1); B(s, VIC.wood, 1.4, 2, .1, px, .55, d / 2 + 2.02);
+  G(s, rc, 3.6, 1.4, 2.6, px, 3.15, d / 2 + 1.1);
+  return h + 3.4;
+}
+// 老樹：大樹冠（插畫風的圓潤樹形），k 決定色調
+const VTREE = ['#3f9d5a', '#4caf63', '#36905a', '#5bb86a', '#2f8550'];
+function vtree(g, x, z, s, k) {
+  C(g, '#86603f', .45 * s, 3.6 * s, x, 0, z, 6);
+  const c = VTREE[k % 5];
+  add(g, ICO, c, x, 5.8 * s, z, 2.7 * s, 2.4 * s, 2.7 * s, k);
+  add(g, ICO, VTREE[(k + 2) % 5], x + 1.3 * s, 5 * s, z + .7 * s, 1.7 * s, 1.6 * s, 1.7 * s, k * 2);
+  add(g, ICO, VTREE[(k + 3) % 5], x - 1.2 * s, 5.2 * s, z - .7 * s, 1.8 * s, 1.7 * s, 1.8 * s, k * 3);
+}
+// 名木：依插畫標出的樹種，花色、果實各不相同
+function namedTree(g, kind, x, z, s = 1, label = true) {
+  const dots = (c, n, r, y0, rr = .45) => { for (let i = 0; i < n; i++) { const t = i * 2.39996, q = Math.sqrt((i + .5) / n); S(g, c, rr * s, x + Math.cos(t) * q * r * s, y0 * s + Math.sin(i * 1.7) * 1.2 * s, z + Math.sin(t) * q * r * s); } };
+  if (kind === '南洋杉') {
+    C(g, '#7a5a3c', .4 * s, 14 * s, x, 0, z, 6);
+    for (let i = 0; i < 6; i++) K(g, '#2f7d4f', (3.6 - i * .5) * s, 2.4 * s, x, (3 + i * 1.9) * s, z, 7, i);
+  } else if (kind === '榕樹' || kind === '樟樹') {
+    C(g, '#7a5a3c', 1.1 * s, 4 * s, x, 0, z, 8);
+    for (const [dx, dz] of [[2.5, 0], [-2.2, 1.2], [0, -2.4]]) beam(g, '#7a5a3c', [x, 3.6 * s, z], [x + dx * s, 5.4 * s, z + dz * s], .7 * s);
+    const c = kind === '榕樹' ? '#2f8a4c' : '#4aa35a';
+    add(g, ICO, c, x, 7.4 * s, z, 6.4 * s, 3.6 * s, 6.4 * s);
+    add(g, ICO, '#3c9a55', x + 3 * s, 6.6 * s, z + 2 * s, 3.8 * s, 2.6 * s, 3.8 * s, 1);
+    add(g, ICO, '#57b265', x - 3 * s, 6.8 * s, z - 1.6 * s, 3.6 * s, 2.6 * s, 3.6 * s, 2);
+    if (kind === '榕樹') for (let i = 0; i < 7; i++) C(g, '#8a6a48', .12 * s, 4.6 * s, x + Math.cos(i) * 3.6 * s, 0, z + Math.sin(i) * 3.6 * s, 4); // 氣根
+  } else {
+    const crown = { 鳳凰木: '#4fa857', 黃花風鈴木: '#f2c230', 雞蛋花: '#5c9e55', 芒果: '#4c9a4a', 荔枝: '#3f8d4a', 蓮霧: '#4a9c52', 桃花心木: '#3d8d52', 相思樹: '#6aa84f', 白玉蘭: '#5aae5c' }[kind] || '#4caf63';
+    const tall = kind === '桃花心木' ? 1.35 : 1;
+    C(g, '#86603f', .5 * s, 3.4 * s * tall, x, 0, z, 6);
+    add(g, ICO, crown, x, 6 * s * tall, z, (kind === '鳳凰木' ? 4.6 : 3.4) * s, (kind === '鳳凰木' ? 2.2 : 3) * s, (kind === '鳳凰木' ? 4.6 : 3.4) * s);
+    const flower = { 鳳凰木: ['#e8452c', 26, 4], 黃花風鈴木: ['#ffd84a', 14, 3], 雞蛋花: ['#ff8fb8', 16, 3], 芒果: ['#f3c64b', 10, 3], 荔枝: ['#e0352b', 18, 3.2], 蓮霧: ['#f28aa8', 16, 3], 白玉蘭: ['#ffffff', 10, 3] }[kind];
+    if (flower) dots(flower[0], flower[1], flower[2], 6.6 * tall, kind === '鳳凰木' ? .55 : .42);
+  }
+  if (label) sign(g, kind, 3.4 + kind.length * .55, 1.3, x, 1.6, z + 2.6 * s, '#ffffff', '#3d3a36');
+}
+function groundPoly(g, pts, c, y) {
+  const sh = new THREE.Shape();
+  pts.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
+  const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-PI / 2);
+  const m = new THREE.Mesh(geo, M(c)); m.position.y = y; m.receiveShadow = true; g.add(m); return m;
+}
+// 將軍之屋暨服務中心：藍色屋瓦、白牆、紅門的牌樓式入口，前有草坪、榕樹、防空洞與白玉蘭
+function generalHouse(g, x, z) {
+  const s = sub(g, x, 0, z, 0);
+  groundPoly(s, [[-14, -10], [14, -10], [14, 16], [-14, 16]], '#8cc56b', .24);
+  B(s, VIC.base, 17, .6, 10.6); B(s, '#f7f6f1', 16, 3.4, 9.6, 0, .6, 0); B(s, '#d9d3c4', 16.1, .9, 9.7, 0, .6, 0);
+  for (let i = -3; i <= 3; i++) if (i) { B(s, '#8fb3d6', 1.6, 1.4, .2, i * 2.1, 1.8, 4.8); B(s, '#ffffff', 1.8, .15, .25, i * 2.1, 3.25, 4.8); }
+  hipRoof(s, '#2f4f86', 18.4, 11.6, 3, 4); B(s, '#27406d', 6, .3, .5, 0, 7, 0);
+  // 正面的白色山牆門樓（將軍之屋招牌）與紅色大門
+  B(s, '#ffffff', 8, 5.4, 1.4, 0, .6, 5.6); G(s, '#ffffff', 8.6, 2, 1.5, 0, 6, 5.6); B(s, '#2c6fa3', 8.8, .5, 1.7, 0, 5.8, 5.6);
+  B(s, '#c8432f', 4.4, 3.4, .3, 0, .6, 6.35); B(s, '#8a2b1f', .15, 3.4, .35, 0, .6, 6.4);
+  sign(s, '將軍之屋', 5.2, 1.3, 0, 5, 6.45, '#ffffff', '#2c5c8a');
+  // 防空洞（半圓拱）與石磨、榕樹、白玉蘭
+  add(s, ARCH, '#6f6f6b', 13, .2, -8, 2.4, 2.4, 6, PI / 2); B(s, '#3a3a38', .2, 1.8, 1.6, 9.9, .2, -8);
+  C(s, '#77736c', 2.6, .5, 4, .2, -12, 24);
+  namedTree(s, '榕樹', 8, -14, 1);
+  namedTree(s, '白玉蘭', -10, 9, .8);
+  // 廁所小屋
+  B(s, '#f1ece2', 4, 3, 3, -12, .2, -6); G(s, '#3d5a40', 3.6, 1.2, 4.6, -12, 3.2, -6, PI / 2);
+  for (const [px, c] of [[-13, '#3f86d9'], [-11, '#e2483d']]) B(s, c, .9, .9, .1, px, 2.1, -4.45);
+}
+// 遺構公園：只剩牆身的眷舍遺構（田字窗、門洞、軍徽編號牌）
+function ruin(g, x, z, a, w, d, k) {
+  const s = sub(g, x, 0, z, -a);
+  B(s, '#b5b0a6', w + .6, .4, d + .6);
+  const wall = (len, ux, uz, rot, hs) => {
+    const n = Math.max(2, Math.round(len / 2.6));
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n * len - len / 2, hh = hs[i % hs.length];
+      const px = ux + Math.cos(rot) * t, pz = uz - Math.sin(rot) * t;
+      if (hh > 0) B(s, (i + k) % 3 ? '#e9e4d8' : '#d6cdbb', len / n + .02, hh, .35, px, .4, pz, rot);
+    }
+  };
+  wall(w, 0, -d / 2, 0, [3.4, 3.6, 2.9, 3.6, 3.2, 2.2]);
+  wall(w, 0, d / 2, 0, [3.2, 0, 3.5, 2.6, 0, 3.4]);
+  wall(d, -w / 2, 0, PI / 2, [3.6, 4.6, 3.6]);
+  wall(d, w / 2, 0, PI / 2, [3.3, 2.1, 3.4]);
+  G(s, '#e9e4d8', d, 1.6, .35, -w / 2, 3.9, 0, 0); // 殘留山牆
+  for (const u of [-w / 4, w / 4]) { // 田字窗
+    B(s, '#5a4634', 1.8, 1.8, .45, u, 1.6, -d / 2); B(s, '#2c2a28', 1.4, 1.4, .5, u, 1.8, -d / 2);
+    B(s, '#5a4634', .14, 1.4, .55, u, 1.8, -d / 2); B(s, '#5a4634', 1.4, .14, .55, u, 2.5, -d / 2);
+  }
+  B(s, '#9c7b56', .9, 2.6, .5, -w / 2 + 1.2, .4, d / 2 - .2); B(s, '#9c7b56', .9, 2.6, .5, w / 2 - 1.4, .4, d / 2 - .2); // 殘存木柱
+}
+// 第八聯隊隊長官舍：白色與藍色條紋雨淋板、灰色寄棟屋頂、正面老虎窗
+function captainHouse(g, x, z, a) {
+  const s = sub(g, x, 0, z, -a), w = 15, d = 11;
+  B(s, '#c4553f', w + .6, .7, d + .6);
+  B(s, '#f6f6f2', w, 3.6, d, 0, .7, 0);
+  for (let y = 1; y < 4.2; y += .55) B(s, '#3f6fb3', w + .08, .16, d + .08, 0, .7 + y * .85, 0);
+  for (const u of [-5, -2.2, 2.2, 5]) for (const sz of [-1, 1]) { B(s, '#ffffff', 1.8, 2, .2, u, 1.4, sz * d / 2); B(s, '#2f4c7a', 1.4, 1.6, .25, u, 1.6, sz * d / 2); }
+  hipRoof(s, '#c9d1d6', w + 2, d + 2, 3.6, 4.3); B(s, '#2a2f36', 5, .3, .5, 0, 7.9, 0);
+  B(s, '#f6f6f2', 3.6, 1.8, 1, 0, 5.2, d / 2 + .4); G(s, '#c9d1d6', 4.4, 1.4, 1.6, 0, 7, d / 2 + .3); B(s, '#2f4c7a', 2.4, 1, .2, 0, 5.6, d / 2 + .95);
+  B(s, '#2a2f36', 1.8, 2.8, .2, -1.2, .7, d / 2 + .02);
+}
+// 孫立人將軍行館：兩層樓和洋混合，深灰瓦、白牆、一樓木造緣側與欄杆
+function sunHouse(g, x, z, a) {
+  const s = sub(g, x, 0, z, -a), w = 22, d = 12;
+  B(s, VIC.base, w + 1, .6, d + 1);
+  B(s, '#f7f3ea', w, 3.4, d, 0, .6, 0); B(s, '#f7f3ea', w * .62, 3, d * .8, -w * .19, 4, -d * .05);
+  for (const u of [-8, -5, -2, 1, 4, 7]) { B(s, '#ffffff', 2, 1.8, .2, u, 1.5, d / 2); B(s, '#93a9b8', 1.5, 1.4, .25, u, 1.7, d / 2); }
+  for (const u of [-9, -6, -3, 0]) { B(s, '#93a9b8', 1.5, 1.4, .25, u - 1, 5, d * .35); }
+  hipRoof(s, '#4a4f57', w + 1.6, d + 1.6, 1.4, 4); // 一樓屋簷
+  hipRoof(s, '#3f444b', w * .62 + 1.6, d * .8 + 1.6, 2.6, 7, -w * .19, -d * .05);
+  B(s, '#8a6a4a', w * .5, .3, 2.6, w * .2, .9, d / 2 + 1.3); // 緣側
+  for (let u = -3; u <= 9; u += 2) B(s, '#6e4d36', .25, 2.8, .25, u, 1.2, d / 2 + 2.5);
+  B(s, '#6e4d36', 12.5, .2, .2, 3, 2, d / 2 + 2.5); hipRoof(s, '#565b62', w * .55, 3.2, .9, 4, w * .2, d / 2 + 1.4);
+  namedTree(s, '樟樹', 14, 9, 1.05);
+  sign(s, '孫立人將軍行館', 8, 1.4, -2, 1.5, d / 2 + 3.4, '#fff6df', '#5b3a24');
+}
+// 方格圍牆：白色水泥柱與方格花磚
+function latticeWall(g, a, b) {
+  const [x1, z1] = a, [x2, z2] = b, L = Math.hypot(x2 - x1, z2 - z1), r = Math.atan2(z2 - z1, x2 - x1);
+  const s = sub(g, x1, 0, z1, -r);
+  for (let u = 0; u <= L; u += 3.2) {
+    B(s, '#eeeae2', .6, 2.2, .6, u, 0, 0);
+    if (u + 3.2 <= L) {
+      B(s, '#e6e1d6', 2.6, .5, .4, u + 1.6, 0, 0); B(s, '#d9d3c6', 2.6, 1.3, .3, u + 1.6, .5, 0);
+      for (const gu of [-.65, 0, .65]) B(s, '#8f8a80', .1, 1.3, .34, u + 1.6 + gu, .5, 0);
+      B(s, '#8f8a80', 2.6, .1, .34, u + 1.6, 1.15, 0); B(s, '#eeeae2', 2.7, .25, .5, u + 1.6, 1.8, 0);
+    }
+  }
+}
+// 遺構公園的裝置藝術
+function clockArt(g, x, z) { // 《向左走向右走》：大時鐘與齒輪
+  const s = sub(g, x, 0, z, 0);
+  add(s, CYL(24), '#f4efe2', 0, 3.6, 0, 2.6, .4, 2.6, 0, PI / 2); add(s, CYL(24), '#6b4a30', 0, 3.6, -.12, 2.9, .3, 2.9, 0, PI / 2);
+  B(s, '#2c2a28', .16, 1.9, .1, 0, 3.6, .25); B(s, '#2c2a28', 1.4, .16, .1, .6, 3.6, .25);
+  for (const [gx, gy, r] of [[-3, 2.2, 1.6], [2.8, 5.2, 1.3], [3.2, 1.6, 1]]) {
+    add(s, CYL(12), '#6d6a66', gx, gy, -.1, r, .4, r, 0, PI / 2);
+    for (let i = 0; i < 8; i++) B(s, '#6d6a66', .4, .4, .4, gx + Math.cos(i * PI / 4) * r * 1.1, gy - .2 + Math.sin(i * PI / 4) * r * 1.1, -.1);
+  }
+  B(s, '#8a6a4a', .4, 1.2, .4, 0, 0, 0);
+}
+function planeArt(g, x, z) { // 《造飛機》：木框紙門裡的飛機零件
+  const s = sub(g, x, 0, z, 0);
+  B(s, '#6e4d36', 6.4, .3, .4, 0, .3, 0); B(s, '#6e4d36', 6.4, .3, .4, 0, 4.2, 0);
+  for (const u of [-3.1, 0, 3.1]) B(s, '#6e4d36', .3, 4.2, .4, u, .3, 0);
+  B(s, '#f3ecdc', 6, 3.6, .1, 0, .6, 0);
+  for (const [u, k] of [[-1.5, 1], [1.5, -1]]) { const m = add(s, SPH, '#8a4f2c', u, 2.8, .3, 1.2, .45, .3); m.rotation.z = k * .4; }
+  for (let u = -2.6; u <= 2.6; u += 1.3) B(s, '#3a2c22', .12, .9, .2, u, 1, .2);
+}
+function victory(g, lm) {
+  const V = lm.area || { dorms: [], trees: [] }, A = lm.areas || {};
+  // 園區地面：灰白的砂石鋪面（道路仍由地圖畫在上面）
+  for (const poly of Object.values(A)) groundPoly(g, poly, '#d8d2c4', .2);
+  // 主招牌：將軍之屋暨服務中心（先放，app 會用第一個招牌當景點大門）
+  sign(g, '勝利星村 V.I.P ZONE', 13, 2.4, 2, 5.6, -14, '#fff6df', '#5b3a24');
+  B(g, '#6e4d36', .7, 6.8, .7, -5, 0, -14.4); B(g, '#6e4d36', .7, 6.8, .7, 9, 0, -14.4); B(g, '#4e3523', 16, .9, 1, 2, 6.8, -14.4);
+  generalHouse(g, -9, -37);
+  let cat = null;
+  V.dorms.forEach(([x, z, w, d, a, area], i) => {
+    if (area === 'ruins' && x < -95) ruin(g, x, z, a, w, d, i);
+    else { const top = vdorm(g, x, z, a, w, d, i); if (!cat && area === 'shengli_e') cat = new THREE.Vector3(x, top + .2, z); }
+  });
+  V.trees.forEach(([x, z, s], i) => vtree(g, x, z, s, i));
+  // 插畫上標出的名木（勝利區）
+  for (const [k, x, z, s] of [['相思樹', -150, -92, 1.1], ['南洋杉', -134, -90, 1], ['鳳凰木', -140, 30, 1.2], ['黃花風鈴木', -95, 12, 1.1],
+    ['蓮霧', -78, 46, .95], ['荔枝', -30, 22, 1], ['桃花心木', -112, 70, 1.1], ['芒果', 46, -88, 1], ['雞蛋花', 104, -36, .95]]) namedTree(g, k, x, z, s);
+  // 遺構公園：停車場、裝置藝術與招牌
+  groundPoly(g, [[-204, -186], [-150, -188], [-150, -112], [-204, -110]], '#a7a8a6', .26);
+  for (let x = -200; x < -152; x += 3.2) B(g, '#ffffff', .2, .05, 6, x, .27, -176), B(g, '#ffffff', .2, .05, 6, x, .27, -122);
+  clockArt(g, -118, -132); planeArt(g, -132, -125);
+  sign(g, '遺構公園', 5.6, 1.4, -104, 3.4, -116, '#fff6df', '#5b3a24');
+  B(g, '#6e4d36', .4, 3, .4, -106.4, 0, -116.3); B(g, '#6e4d36', .4, 3, .4, -101.6, 0, -116.3);
+  // 成功區：首批日軍官舍群的方格圍牆、第八聯隊隊長官舍、孫立人將軍行館
+  latticeWall(g, [44, 420], [72, 486]); latticeWall(g, [72, 486], [-5, 521]);
+  sign(g, '勝利星村成功區', 8, 1.5, 30, 2.6, 430, '#fff6df', '#5b3a24', -.43);
+  captainHouse(g, 81, 421, PI / 2 + .35);
+  sunHouse(g, -8, 396, -.4);
+  // 散步的人與小黑狗
+  for (const [x, z, c] of [[-60, -14, '#9ad04a'], [-20, -16, '#ff7a59'], [30, 0, '#4aa8e8'], [-110, -112, '#ffcf4a'], [20, 455, '#ff9fb2'], [5, 6, '#3fae6a']]) person(g, x, z, c);
+  S(g, '#1d1d1f', .5, -57.6, .5, -13.4, .8); S(g, '#1d1d1f', .35, -57, .85, -13.4);
+  g.userData.catSpotLocal = cat || new THREE.Vector3(60, 7, -60);
+  g.userData.focus = new THREE.Vector3(-20, 0, -40); // 鏡頭聚焦在將軍之屋一帶
+  bake(g);
 }
 
 // ---------------- 招牌地標 2：屏菸 1936 ----------------
