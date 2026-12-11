@@ -247,10 +247,52 @@ for f in ("b1", "b2"):
         blds.append([flat(pts), lv, ti, t.get("name", "")])
         mark_poly(pts, 3, over=True)
 
-# ---------------- 程式化透天厝 ----------------
+# ---------------- 國土測繪中心還原區（scripts/build_nlsc.py 產生 raw/nlsc.json） ----------------
+# 還原區內：房子照電子地圖的建物色塊放、樹照正射影像的樹冠放；不再沿路隨機補房子與樹
 houses = []
 def near_center(x, z):
     return math.hypot(x - 200, z + 50)
+
+NLSC_PATH = os.path.join(RAW, "nlsc.json")
+NLSC = None
+if os.path.exists(NLSC_PATH):
+    with open(NLSC_PATH, encoding="utf8") as f:
+        NLSC = json.load(f)
+ZONES = [(*proj(la, lo), r) for _id, la, lo, r in NLSC["zones"]] if NLSC else []
+
+
+def in_zone(x, z):
+    return any((x - zx) ** 2 + (z - zz) ** 2 <= zr * zr for zx, zz, zr in ZONES)
+
+
+def rect_ok(cx, cz, w, d, a, ok=(0, 4)):
+    """跟 rect_free 一樣，但公園綠地裡（4）也可以放：電子地圖上有建物，就代表那裡真的有房子。"""
+    ca, sa = math.cos(a), math.sin(a)
+    for u in (-.5, -.17, .17, .5):
+        for v in (-.5, -.17, .17, .5):
+            uu, vv = u * w * .85, v * d * .85
+            i, j = cell_of(cx + uu * ca - vv * sa, cz + uu * sa + vv * ca)
+            if i < 2 or j < 2 or i >= GW - 2 or j >= GH - 2 or grid[j * GW + i] not in ok:
+                return False
+    return True
+
+
+if NLSC:
+    for la, lo, w, d, a in NLSC["units"]:
+        cx, cz = proj(la, lo)
+        if not rect_ok(cx, cz, w, d, a):
+            continue
+        dc = near_center(cx, cz)
+        big = w * d > 260
+        if dc < 1500:
+            lv = random.choice([5, 6, 7, 8, 10] if big else [2, 3, 3, 4, 4, 4, 5, 5, 6])
+        else:
+            lv = random.choice([3, 4, 5] if big else [1, 2, 2, 3, 3])
+        roof = 0 if lv >= 4 or big else random.choice([0, 0, 1, 2])
+        houses += [r1(cx), r1(cz), r1(w), r1(d), round(a, 3), lv, random.randrange(10), roof]
+        mark_poly(rect_corners(cx, cz, w + .6, d + .6, a), 3, over=True)
+
+# ---------------- 程式化透天厝（還原區以外） ----------------
 
 for c, pts in road_geo:
     if c > 7:
@@ -276,7 +318,7 @@ for c, pts in road_geo:
                         off += 2.2
                     cx = a[0] + ux * (s + w / 2) + nx * side * (off + d / 2)
                     cz = a[1] + uz * (s + w / 2) + nz * side * (off + d / 2)
-                    if MINX + 30 < cx < MAXX - 30 and MINZ + 30 < cz < MAXZ - 30 and rect_free(cx, cz, w, d, ang):
+                    if MINX + 30 < cx < MAXX - 30 and MINZ + 30 < cz < MAXZ - 30 and not in_zone(cx, cz) and rect_free(cx, cz, w, d, ang):
                         dc = near_center(cx, cz)
                         if c <= 3:
                             lv = random.choice([3, 4, 4, 5, 5, 6, 7, 8, 10]) if dc < 1500 else random.choice([2, 3, 3, 4])
@@ -330,10 +372,22 @@ while z < MAXZ - 40:
     x = MINX + 40
     while x < MAXX - 40:
         px, pz = x + random.uniform(-5, 5), z + random.uniform(-5, 5)
-        if random.random() < .3 and all(free_at(px + dx, pz + dz) for dx, dz in ((0, 0), (5, 0), (-5, 0), (0, 5), (0, -5))):
+        if random.random() < .3 and not in_zone(px, pz) and all(free_at(px + dx, pz + dz) for dx, dz in ((0, 0), (5, 0), (-5, 0), (0, 5), (0, -5))):
             trees += [r1(px), r1(pz), random.choice([0, 0, 0, 1, 2]), random.randint(8, 13)]
         x += 14
     z += 14
+
+# 還原區：正射影像的樹冠（公園裡已經有程式化的樹，不重複種）
+if NLSC:
+    for la, lo, sz in NLSC["trees"]:
+        px, pz = proj(la, lo)
+        i, j = cell_of(px, pz)
+        if 0 <= i < GW and 0 <= j < GH and grid[j * GW + i] == 0:
+            trees += [r1(px), r1(pz), random.choice([0, 0, 0, 2, 2, 1]), sz]
+    # 電子地圖上的綠地（OSM 沒畫到的小公園、草地），只畫地面，不擋房子
+    for fl in NLSC["greens"]:
+        poly = [proj(fl[i], fl[i + 1]) for i in range(0, len(fl), 2)]
+        greens.append([GREEN_T.index("grass"), flat(poly), ""])
 
 # ---------------- 公車路線 ----------------
 nodes = list(graph.keys())

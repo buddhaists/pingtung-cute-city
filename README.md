@@ -13,7 +13,9 @@
 | `data/map.json` | 由 `scripts/build_map.py` 產生的城市資料 |
 | `data/terrain.json` | 由 `scripts/build_terrain.py` 產生的外圍地形（大武山山脈、屏東平原、高屏溪、橋樑） |
 | `raw/*.json` | 從 OpenStreetMap（Overpass API）下載的原始資料 |
+| `raw/nlsc.json` | 由 `scripts/build_nlsc.py` 產生：依內政部國土測繪中心電子地圖與正射影像還原的景點周邊建物、綠地、樹木 |
 | `raw/terrain/*.png` | AWS Terrain Tiles 高度圖（zoom 11） |
+| `scripts/build_nlsc.py` | 下載國土測繪中心 WMTS 圖磚（快取在 `raw/nlsc_tiles/`，不進版控），分析出景點周邊的建物與樹冠 |
 | `scripts/build_map.py` | 把原始資料轉成 `map.json`，並補上透天厝、樹與巴士路線 |
 | `scripts/build_terrain.py` | 把高度圖與區域資料轉成 `terrain.json`（城市範圍壓平、山區略為誇張 1.12 倍） |
 
@@ -44,6 +46,25 @@ python -m http.server 5173
 ```powershell
 python scripts/build_map.py
 ```
+
+## 景點周邊還原（國土測繪中心開放資料）
+
+每個景點周圍半徑 250 公尺是「還原區」（景點可在 `landmarks.json` 用 `"zone": 公尺` 改半徑）：
+
+- **建物**：臺灣通用電子地圖（EMAP）上的建物色塊，依方向切成一間間透天厝；電子地圖上沒有建物的地方（空地、停車場、廣場）就不放房子。
+- **樹木**：正射影像（PHOTO2）的樹冠位置。
+- **綠地**：電子地圖上的公園、草地。
+- 還原區以外，仍沿 OSM 道路程式化補房子與樹。
+
+更新流程（需要 `pip install numpy pillow opencv-python-headless`）：
+
+```powershell
+python scripts/build_nlsc.py
+python scripts/build_map.py
+python scripts/build_terrain.py
+```
+
+資料依政府資料開放授權條款第 1 版使用，出處標示為「內政部國土測繪中心」（畫面下方的 credit 已加上）。
 
 ## 發布到 GitHub Pages
 
