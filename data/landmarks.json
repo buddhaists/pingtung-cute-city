@@ -205,13 +205,33 @@
 "emoji": "🏛️",
 "name": "孫立人將軍行館",
 "en": "General Sun Li-jen's Residence",
-"x": -8,
-"z": 396,
+"x": 0,
+"z": 394.5,
 "lift": 13,
 "c": "#a39a3c",
-"desc": "成功路北側的兩層和洋混合樓（族群音樂館），一樓有木造緣側，旁邊一棵大樟樹。",
-"descEn": "A two-storey Japanese-Western house north of Chenggong Road (now a music hall) with a wooden veranda and a big camphor tree."
+"desc": "日治時期官舍，孫立人將軍任陸軍訓練司令時的官邸。臨中山路是白色兩層洋館與山牆門廊，西接一層日式瓦頂翼屋，館內陳展將軍生平。",
+"descEn": "A Japanese-era official residence, later home of General Sun Li-jen. A white two-storey gabled house with an entrance porch faces Zhongshan Road, joined to a one-storey tiled Japanese wing; inside is an exhibition on the general's life."
 }
+],
+"hideHouses": [
+[
+[
+14,
+376
+],
+[
+38,
+372
+],
+[
+40,
+414
+],
+[
+16,
+418
+]
+]
 ]
 },
 {

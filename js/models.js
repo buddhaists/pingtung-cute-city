@@ -242,20 +242,84 @@ function captainHouse(g, x, z, a) {
   B(s, '#f6f6f2', 3.6, 1.8, 1, 0, 5.2, d / 2 + .4); G(s, '#c9d1d6', 4.4, 1.4, 1.6, 0, 7, d / 2 + .3); B(s, '#2f4c7a', 2.4, 1, .2, 0, 5.6, d / 2 + .95);
   B(s, '#2a2f36', 1.8, 2.8, .2, -1.2, .7, d / 2 + .02);
 }
-// 孫立人將軍行館：兩層樓和洋混合，深灰瓦、白牆、一樓木造緣側與欄杆
+// 孫立人將軍行館（依街景與現場照片）：東側臨中山路是兩層樓白色洋館，正面山牆配白色封簷板與通氣窗，
+// 入口有小瓦頂門廊；西側接一層樓日式翼屋（灰黑寄棟瓦頂、整排白框玻璃窗、黃褐色腰牆、遮陽棚）；
+// 北面二樓木欄陽台，南面白色花架與白欄陽台。原點在建物中央，+x 朝東北東（中山路）、+z 朝南南東（成功路）。
+const SUN = { wall: '#f6f3ea', skirt: '#cdb06e', roof: '#62666d', ridge: '#4b4f55', frame: '#fbfaf6', glass: '#8fa3ad', pipe: '#3b3d40', trim: '#ffffff' };
+function sunWin(s, u, y, v, w, h, side) { // side: 1 = 窗面朝 +z、-1 朝 -z、2 朝 +x
+  const rot = side === 2 ? PI / 2 : 0, ox = side === 2 ? u : u, oz = v;
+  add(s, BOX, SUN.frame, ox, y, oz, w + .3, h + .3, .18, rot); add(s, BOX, SUN.glass, ox, y + .15, oz, w - .1, h - .1, .22, rot);
+  const n = Math.max(2, Math.round(w / .7));
+  for (let i = 1; i < n; i++) { const t = -w / 2 + i * w / n; add(s, BOX, SUN.frame, side === 2 ? ox : ox + t, y + .15, side === 2 ? oz + t : oz, .08, h - .1, .26, rot); }
+  add(s, BOX, SUN.frame, ox, y + .15 + (h - .1) * .62, oz, w - .1, .08, .26, rot);
+}
 function sunHouse(g, x, z, a) {
-  const s = sub(g, x, 0, z, -a), w = 22, d = 12;
-  B(s, VIC.base, w + 1, .6, d + 1);
-  B(s, '#f7f3ea', w, 3.4, d, 0, .6, 0); B(s, '#f7f3ea', w * .62, 3, d * .8, -w * .19, 4, -d * .05);
-  for (const u of [-8, -5, -2, 1, 4, 7]) { B(s, '#ffffff', 2, 1.8, .2, u, 1.5, d / 2); B(s, '#93a9b8', 1.5, 1.4, .25, u, 1.7, d / 2); }
-  for (const u of [-9, -6, -3, 0]) { B(s, '#93a9b8', 1.5, 1.4, .25, u - 1, 5, d * .35); }
-  hipRoof(s, '#4a4f57', w + 1.6, d + 1.6, 1.4, 4); // 一樓屋簷
-  hipRoof(s, '#3f444b', w * .62 + 1.6, d * .8 + 1.6, 2.6, 7, -w * .19, -d * .05);
-  B(s, '#8a6a4a', w * .5, .3, 2.6, w * .2, .9, d / 2 + 1.3); // 緣側
-  for (let u = -3; u <= 9; u += 2) B(s, '#6e4d36', .25, 2.8, .25, u, 1.2, d / 2 + 2.5);
-  B(s, '#6e4d36', 12.5, .2, .2, 3, 2, d / 2 + 2.5); hipRoof(s, '#565b62', w * .55, 3.2, .9, 4, w * .2, d / 2 + 1.4);
-  namedTree(s, '樟樹', 14, 9, 1.05);
-  sign(s, '孫立人將軍行館', 8, 1.4, -2, 1.5, d / 2 + 3.4, '#fff6df', '#5b3a24');
+  const s = sub(g, x, 0, z, -a);
+  // 庭院草地、碎石步道
+  groundPoly(s, [[-14, -11], [14, -11], [14, 11], [-14, 11]], '#86bf66', .24);
+  groundPoly(s, [[11, -1.6], [22, -1.6], [22, 1.6], [11, 1.6]], '#d8d3c8', .26);
+  groundPoly(s, [[-12, 4.6], [12, 4.6], [12, 6.2], [-12, 6.2]], '#cfc9bd', .26);
+  // 一樓日式翼屋（x -10～3）
+  const wx0 = -10, wx1 = 3.2, ww = wx1 - wx0, wc = (wx0 + wx1) / 2, wd = 7, wh = 3.3;
+  B(s, '#bdb6a8', ww + .6, .55, wd + .6, wc, 0, 0);
+  B(s, SUN.wall, ww, wh, wd, wc, .55, 0); B(s, SUN.skirt, ww + .08, .85, wd + .08, wc, .55, 0);
+  for (const v of [-1, 1]) {
+    for (const u of [-8.2, -5.6, -3, -.4]) sunWin(s, u, 1.55, v * wd / 2, 2.2, 1.8, v);
+    B(s, SUN.pipe, .14, wh, .14, wx0 + .3, .55, v * (wd / 2 + .05)); B(s, SUN.pipe, .14, wh, .14, 2.4, .55, v * (wd / 2 + .05));
+  }
+  B(s, '#efe6c6', 9.5, .12, 1.4, -4.3, 3.35, -wd / 2 - .7); // 北側遮陽棚
+  B(s, '#9a5a3e', 7, .35, 1.6, -4, .3, wd / 2 + .8); // 南側紅磚緣台
+  sunWin(s, wx0, 1.55, 0, 3, 1.8, 2);
+  hipRoof(s, SUN.roof, ww + 1.6, wd + 1.6, 2.1, wh + .55, wc, 0); B(s, SUN.ridge, ww - wd + .4, .32, .5, wc, wh + 2.55, 0);
+  for (const u of [wx0 + 4, wx1 - 4.2]) B(s, SUN.ridge, .5, .55, .55, u, wh + 2.6, 0); // 鬼瓦
+  // 兩層洋館（x 3～11），山牆朝東
+  const hx0 = 3, hx1 = 11, hw = hx1 - hx0, hc = (hx0 + hx1) / 2, hd = 9, hh = 6.3;
+  B(s, '#bdb6a8', hw + .6, .55, hd + .6, hc, 0, 0);
+  B(s, SUN.wall, hw, hh, hd, hc, .55, 0); B(s, SUN.skirt, hw + .08, .85, hd + .08, hc, .55, 0);
+  B(s, '#e9e5da', hw + .5, .18, hd + .5, hc, 3.6, 0); // 一二樓間的腰簷
+  G(s, SUN.wall, hd, 2.6, hw, hc, hh + .55, 0, PI / 2); // 山牆實體
+  G(s, SUN.roof, hd + 1.6, 2.9, hw + 1.4, hc, hh + .4, 0, PI / 2);
+  B(s, SUN.ridge, hw + 1.5, .3, .45, hc, hh + 3.2, 0);
+  for (const ex of [hx1 + .76, hx0 - .76]) G(s, SUN.trim, hd + 1.1, 2.6, .12, ex, hh + .58, 0, PI / 2); // 白色山牆面（蓋住屋頂端面，周圍留一圈灰瓦邊）
+  for (const v of [-1, 1]) beam(s, '#e9e7e0', [hx1 + .84, hh + .35, v * (hd / 2 + .8)], [hx1 + .84, hh + 3.35, 0], .32); // 白色封簷板
+  B(s, '#e6e2d8', .3, .7, .9, hx1 + .85, hh + 1.3, 0); B(s, '#8f979c', .32, .5, .6, hx1 + .88, hh + 1.4, 0); // 山牆通氣窗
+  // 東立面：二樓三連窗與花台、一樓窗、入口門廊
+  sunWin(s, hx1, 4.7, -1.2, 3.2, 1.5, 2); B(s, SUN.trim, .5, .3, 3.6, hx1 + .2, 3.85, -1.2);
+  for (let i = 0; i < 6; i++) B(s, SUN.trim, .5, .3, .3, hx1 + .2, 3.6, -2.75 + i * .62);
+  sunWin(s, hx1, 4.8, 2.6, 1.2, 1.4, 2);
+  sunWin(s, hx1, 1.8, -2.7, 2.2, 1.5, 2); sunWin(s, hx1, 1.8, 3.2, 1.2, 1.5, 2);
+  B(s, '#a8714a', 1.8, 2.8, .9, hx1 + .9, .55, -.7); B(s, '#a8714a', 1.8, 2.8, .9, hx1 + .9, .55, 2.1); // 磚砌門柱
+  B(s, '#efe9dc', .2, 2.5, 1.7, hx1 + .05, .55, .7); add(s, BOX, SUN.glass, hx1 + .15, 1.9, .7, .2, 2, 1.3);
+  for (let i = 0; i < 3; i++) B(s, '#c9c3b6', 1 - i * .25, .2, 2.6, hx1 + 2.3 - i * .25, .2 * i, .7);
+  hipRoof(s, SUN.roof, 2.6, 4.6, 1, 3.35, hx1 + 1, .7);
+  // 南、北側立面窗
+  for (const v of [-1, 1]) {
+    for (const u of [4.6, 9.4]) { sunWin(s, u, 1.8, v * hd / 2, 1.8, 1.6, v); }
+    sunWin(s, 9.3, 4.7, v * hd / 2, 2.2, 1.4, v);
+    B(s, SUN.pipe, .14, hh, .14, hx1 - .3, .55, v * (hd / 2 + .05));
+  }
+  // 二樓陽台：北側木欄、南側白欄（坐在翼屋與洋館交界）
+  for (const [v, rail] of [[-1, '#7a4f33'], [1, SUN.trim]]) {
+    const vz = v * (hd / 2 + .9);
+    B(s, '#dcd6c8', 4.4, .3, 1.8, 5.4, 3.75, vz - v * .1);
+    sunWin(s, 5.4, 4.7, v * hd / 2, 1.4, 1.9, v);
+    B(s, rail, 4.4, .14, .14, 5.4, 4.95, vz + v * .7);
+    for (let u = 3.3; u <= 7.5; u += .7) B(s, rail, .12, .95, .12, u, 4.05, vz + v * .7);
+    B(s, rail, 4.4, .1, .1, 5.4, 4.45, vz + v * .7);
+  }
+  // 南側白色花架（黃褐色方柱）
+  for (const u of [-1, 3.6, 8.2]) B(s, '#c9a463', .45, 3.2, .45, u, .2, hd / 2 + 2.6);
+  B(s, SUN.trim, 10, .22, .22, 3.6, 3.3, hd / 2 + 2.6);
+  for (let u = -1.2; u <= 8.4; u += .8) B(s, SUN.trim, .14, .18, 3, u, 3.45, hd / 2 + 1.2);
+  // 灌木（變葉木紅黃葉）、樹籬、路燈、黑色石碑
+  for (let i = 0; i < 14; i++) { const u = -9 + i * 1.5, v = i % 2 ? 6.2 : 6.6; S(s, ['#c8372d', '#e0a427', '#8c2a2a'][i % 3], .55, u, .55, v, .9); }
+  for (const u of [-8, -2, 6]) S(s, '#3f8d4a', 1, u, .8, -wd / 2 - 1.6, .8);
+  for (const v of [-1, 1]) B(s, '#3e8a48', 10, 1, 1, 22, 0, v * 4.2, PI / 2);
+  C(s, '#f0efea', .12, 4, 16, 0, 2.8, 6); for (const dv of [-.45, .45]) S(s, '#ffffff', .35, 16, 4.1, 2.8 + dv);
+  B(s, '#2d2d2e', 3.6, 1.2, .5, 24, 0, -2.6);
+  sign(s, '孫立人將軍行館', 3.3, .75, 24, .55, -2.32, '#2d2d2e', '#f2efe6');
+  namedTree(s, '榕樹', 19, -9, .95, false); namedTree(s, '榕樹', 18.5, 9.5, .9, false);
+  namedTree(s, '樟樹', -13, -10, .85, false);
 }
 // 方格圍牆：白色水泥柱與方格花磚
 function latticeWall(g, a, b) {
@@ -310,7 +374,10 @@ function victory(g, lm) {
     if (area === 'ruins' && x < -95) ruin(g, x, z, a, w, d, i);
     else { const top = vdorm(g, x, z, a, w, d, i); if (!cat && area === 'shengli_e') cat = new THREE.Vector3(x, top + .2, z); }
   });
-  V.trees.forEach(([x, z, s], i) => vtree(g, x, z, s, i));
+  const SUNP = [0, 394.5, .37]; // 孫立人將軍行館的中心與朝向（世界角度）
+  const inSun = (x, z) => { const dx = x - SUNP[0], dz = z - SUNP[1], c = Math.cos(SUNP[2]), sn = Math.sin(SUNP[2]);
+    return Math.abs(dx * c - dz * sn) < 26 && Math.abs(dx * sn + dz * c) < 12; };
+  V.trees.forEach(([x, z, s], i) => { if (!inSun(x, z)) vtree(g, x, z, s, i); });
   // 插畫上標出的名木（勝利區）
   for (const [k, x, z, s] of [['相思樹', -150, -92, 1.1], ['南洋杉', -134, -90, 1], ['鳳凰木', -140, 30, 1.2], ['黃花風鈴木', -95, 12, 1.1],
     ['蓮霧', -78, 46, .95], ['荔枝', -30, 22, 1], ['桃花心木', -112, 70, 1.1], ['芒果', 46, -88, 1], ['雞蛋花', 104, -36, .95]]) namedTree(g, k, x, z, s);
@@ -324,7 +391,7 @@ function victory(g, lm) {
   latticeWall(g, [44, 420], [72, 486]); latticeWall(g, [72, 486], [-5, 521]);
   sign(g, '勝利星村成功區', 8, 1.5, 30, 2.6, 430, '#fff6df', '#5b3a24', -.43);
   captainHouse(g, 81, 421, PI / 2 + .35);
-  sunHouse(g, -8, 396, -.4);
+  sunHouse(g, SUNP[0], SUNP[1], -SUNP[2]);
   // 散步的人與小黑狗
   for (const [x, z, c] of [[-60, -14, '#9ad04a'], [-20, -16, '#ff7a59'], [30, 0, '#4aa8e8'], [-110, -112, '#ffcf4a'], [20, 455, '#ff9fb2'], [5, 6, '#3fae6a']]) person(g, x, z, c);
   S(g, '#1d1d1f', .5, -57.6, .5, -13.4, .8); S(g, '#1d1d1f', .35, -57, .85, -13.4);

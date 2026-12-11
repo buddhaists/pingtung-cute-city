@@ -474,6 +474,18 @@ for wd, fl, name in water_lines:
 if best:
     lm_pos["wannian"] = list(best)
 
+# 地標的 hideHouses：最後才把落在這些多邊形（以景點為原點）裡的透天厝拿掉，
+# 不影響前面的格網與亂數，所以其他地方的房子不會跟著重排（例如孫立人將軍行館前臨中山路的廣場）
+for lm in LMS:
+    for poly in lm.get("hideHouses") or []:
+        x0, z0 = lm_pos[lm["id"]]
+        pts = [(x0 + px, z0 + pz) for px, pz in poly]
+        keep = []
+        for i in range(0, len(houses), 8):
+            if not pip(houses[i], houses[i + 1], pts):
+                keep += houses[i:i + 8]
+        houses = keep
+
 out = {
     "origin": {"lat0": LAT0, "lon0": LON0, "kx": KX, "kz": KZ},
     "bounds": [r1(MINX), r1(MINZ), r1(MAXX), r1(MAXZ)],
