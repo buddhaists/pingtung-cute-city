@@ -278,9 +278,16 @@ def rect_ok(cx, cz, w, d, a, ok=(0, 4)):
 
 
 if NLSC:
+    # 同一塊建物切出來的單元彼此只隔 0.6 m，比 3 m 格網還細：先全部對照道路、河、地標檢查，最後才一起標記
+    placed = []
     for la, lo, w, d, a in NLSC["units"]:
         cx, cz = proj(la, lo)
-        if not rect_ok(cx, cz, w, d, a):
+        # 電子地圖的街廓貼著路邊，碰到道路緩衝帶時把房子往內縮一點再試
+        for k in (1, .82, .68):
+            if rect_ok(cx, cz, w * k, d * k, a):
+                w, d = w * k, d * k
+                break
+        else:
             continue
         dc = near_center(cx, cz)
         big = w * d > 260
@@ -290,7 +297,9 @@ if NLSC:
             lv = random.choice([3, 4, 5] if big else [1, 2, 2, 3, 3])
         roof = 0 if lv >= 4 or big else random.choice([0, 0, 1, 2])
         houses += [r1(cx), r1(cz), r1(w), r1(d), round(a, 3), lv, random.randrange(10), roof]
-        mark_poly(rect_corners(cx, cz, w + .6, d + .6, a), 3, over=True)
+        placed.append(rect_corners(cx, cz, w + .6, d + .6, a))
+    for poly in placed:
+        mark_poly(poly, 3, over=True)
 
 # ---------------- 程式化透天厝（還原區以外） ----------------
 

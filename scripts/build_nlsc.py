@@ -5,7 +5,7 @@
 
 資料來源（政府資料開放授權條款第 1 版，使用時須標示「內政部國土測繪中心」）：
 - 臺灣通用電子地圖 EMAP（WMTS，zoom 18，約 0.55 m/px）：建物輪廓（淡紫色塊）、綠地
-- 正射影像圖 PHOTO2（WMTS，zoom 18）：樹冠位置（過綠指數 ExG）
+- 正射影像圖 PHOTO2（WMTS，zoom 18）：樹冠位置（綠色調＋樹冠紋理，草地與稻田不算）
 
 做法：
 1. 以每個景點為中心、半徑 ZONE 公尺的範圍為「還原區」，下載兩種圖磚（快取在 raw/nlsc_tiles/，不進版控）。
@@ -112,9 +112,18 @@ def classify_emap(a):
 
 
 def classify_photo(a):
-    a = a.astype(int)
-    R, G, B = a[..., 0], a[..., 1], a[..., 2]
-    return ((2 * G - R - B > 18) & (G > 45)).astype(np.uint8)
+    """樹冠：綠色調（色相、飽和度、正規化過綠指數，不受影像偏霧影響）＋ 樹冠的明暗紋理或陰影。
+    草地、稻田顏色平滑偏亮，不算樹。"""
+    hsv = cv2.cvtColor(a, cv2.COLOR_RGB2HSV).astype(int)
+    H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    f = a.astype(int)
+    R, G, B = f[..., 0], f[..., 1], f[..., 2]
+    nexg = (2 * G - R - B) / (R + G + B + 1)
+    L = a.mean(2).astype(np.float32)
+    m = cv2.blur(L, (5, 5))
+    sd = np.sqrt(np.maximum(cv2.blur(L * L, (5, 5)) - m * m, 0))
+    veg = (nexg > .06) & (H >= 30) & (H <= 85) & (S > 35) & ((sd > 8) | (V < 90))
+    return veg.astype(np.uint8)
 
 
 # ---------------- 建物色塊 → 透天厝單元 ----------------
@@ -210,19 +219,19 @@ def main():
             c = cv2.approxPolyDP(c, 1.5, True).reshape(-1, 2)
             if len(c) >= 3:
                 greens.append([(x0 + p[0], z0 + p[1]) for p in c])
-        # 樹冠：建物色塊上的綠色（綠屋頂、陽台盆栽）不算
-        veg[cv2.dilate(bld, np.ones((3, 3), np.uint8)) > 0] = 0
+        # 樹冠：老樹常蓋過屋頂（例如勝利星村），建物色塊上也算，但要更濃密才算，避免把綠屋頂、陽台盆栽當成樹
+        onb = cv2.dilate(bld, np.ones((3, 3), np.uint8))
         G = 7
         for j in range(0, size - G, G):
             for i in range(0, size - G, G):
                 f = veg[j:j + G, i:i + G].mean()
-                if f < .4:
+                if f < (.35 if onb[j:j + G, i:i + G].mean() > .5 else .15):
                     continue
                 ys, xs = np.nonzero(veg[j:j + G, i:i + G])
                 tx = x0 + i + xs.mean() + random.uniform(-1, 1)
                 tz = z0 + j + ys.mean() + random.uniform(-1, 1)
                 if owner(tx, tz) == zid:
-                    trees.append((tx, tz, round(8 + 6 * min(1, (f - .4) / .5))))
+                    trees.append((tx, tz, round(8 + 6 * min(1, (f - .15) / .5))))
         print(f"{zid:12s} 建物單元 {nb:5d}", flush=True)
 
     def ll(x, z):
