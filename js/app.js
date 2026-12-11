@@ -923,17 +923,28 @@ for (const ex of EXTRAS) {
   b.addEventListener('click', e => { e.stopPropagation(); showExtra(ex); });
   labelsEl.appendChild(b); ex.el = b;
 }
+// 勝利星村園區內的分區與景點（landmarks.json 的 spots，座標以勝利星村為原點）：拉近時才顯示，避免全景太擠
+const SUBS = [];
+for (const L of Object.values(LM)) for (const sp of L.lm.spots || []) {
+  const p = L.g.localToWorld(new THREE.Vector3(sp.x, 0, sp.z));
+  const ex = { ...sp, noNav: false, dist: 330, parent: L.lm, pos: new THREE.Vector3(p.x, 0, p.z), top: sp.lift,
+    lat: +(MAP.origin.lat0 - p.z / MAP.origin.kz).toFixed(6), lon: +(MAP.origin.lon0 + p.x / MAP.origin.kx).toFixed(6) };
+  const b = document.createElement('button'); b.className = 'lbl sub' + (sp.kind === 'zone' ? ' zone' : ''); b.style.setProperty('--c', sp.c);
+  b.innerHTML = `<span class="e">${sp.emoji}</span><span class="n"></span>`;
+  b.addEventListener('click', e => { e.stopPropagation(); showExtra(ex); });
+  labelsEl.appendChild(b); ex.el = b; SUBS.push(ex);
+}
 function showExtra(ex) {
   setSel(null); follow = null; sfx('pop');
   flyToPos(new THREE.Vector3(ex.pos.x, 0, ex.pos.z), REF / ex.dist, 1600);
   const card = $('#card');
-  card.innerHTML = `<div class="top"><div class="em">${ex.emoji}</div><div><h2>${esc(LANG === 'zh' ? ex.name : ex.en)}</h2><div class="en">${esc(LANG === 'zh' ? ex.en : ex.name)} · ${t('scenic')}</div></div><button class="x" aria-label="close">✕</button></div><p>${esc(LANG === 'zh' ? ex.desc : ex.descEn)}</p><div class="acts"><button class="btn" id="cpano">${t('pano')}</button>${navBtns(ex.lat, ex.lon, ex.name, ex.noNav)}</div>`;
+  card.innerHTML = `<div class="top"><div class="em">${ex.emoji}</div><div><h2>${esc(LANG === 'zh' ? ex.name : ex.en)}</h2><div class="en">${esc(LANG === 'zh' ? ex.en : ex.name)} · ${ex.parent ? esc(nm(ex.parent)) : t('scenic')}</div></div><button class="x" aria-label="close">✕</button></div><p>${esc(LANG === 'zh' ? ex.desc : ex.descEn)}</p><div class="acts"><button class="btn" id="cpano">${t('pano')}</button>${navBtns(ex.lat, ex.lon, ex.name, ex.noNav)}</div>`;
   card.querySelector('.x').onclick = () => card.classList.remove('show');
   card.querySelector('#cpano').onclick = () => goPanorama(); wireNav(card);
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
 }
 function renderTexts() {
-  for (const ex of EXTRAS) { ex.el.querySelector('.n').textContent = LANG === 'zh' ? ex.name : ex.en; ex.el.classList.toggle('hide', !showLabels); }
+  for (const ex of [...EXTRAS, ...SUBS]) { ex.el.querySelector('.n').textContent = LANG === 'zh' ? ex.name : ex.en; ex.el.classList.toggle('hide', !showLabels); }
   document.documentElement.lang = LANG === 'zh' ? 'zh-Hant' : 'en';
   for (const el of document.querySelectorAll('[data-k]')) { const v = T[LANG][el.dataset.k]; if (typeof v === 'string') el.textContent = v; else if (el.dataset.k === 'sub') el.textContent = v(); }
   $('#lang').textContent = LANG === 'zh' ? '🌐 EN' : '🌐 中文';
@@ -1220,7 +1231,9 @@ const clock = new THREE.Clock(); const v3 = new THREE.Vector3(), v3b = new THREE
 let miniT = 0, fireT = 0;
 function updateLabels() {
   labelsEl.classList.toggle('compact', zoomOf() < (innerWidth < 760 ? 1.6 : .7));
-  for (const L of [...Object.values(LM), ...EXTRAS]) {
+  const near = zoomOf() >= (innerWidth < 760 ? 3 : 1.6); // 園區內的小標籤：拉近才出現
+  for (const S of SUBS) S.el.style.display = near ? '' : 'none';
+  for (const L of [...Object.values(LM), ...EXTRAS, ...(near ? SUBS : [])]) {
     if (L.el.classList.contains('hide')) continue;
     v3.set(L.pos.x, L.top, L.pos.z).project(camera);
     const off = v3.z > 1 || v3.x < -1.1 || v3.x > 1.1 || v3.y < -1.1 || v3.y > 1.1;
