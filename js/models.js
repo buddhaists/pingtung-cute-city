@@ -291,8 +291,16 @@ function planeArt(g, x, z) { // 《造飛機》：木框紙門裡的飛機零件
 }
 function victory(g, lm) {
   const V = lm.area || { dorms: [], trees: [] }, A = lm.areas || {};
-  // 園區地面：灰白的砂石鋪面（道路仍由地圖畫在上面）
-  for (const poly of Object.values(A)) groundPoly(g, poly, '#d8d2c4', .2);
+  // 園區地面：灰白的砂石鋪面，依分區（官方導覽圖的顏色）略帶色調並描邊；道路仍由地圖畫在上面
+  const ZC = lm.zones || {};
+  for (const [k, poly] of Object.entries(A)) {
+    const zc = new THREE.Color(ZC[k] || '#d8d2c4');
+    groundPoly(g, poly, '#' + new THREE.Color('#d8d2c4').lerp(zc, .16).getHexString(), .2);
+    if (ZC[k]) poly.forEach(([x1, z1], i) => { // 邊框比路面低，被道路蓋到的部分自然隱藏
+      const [x2, z2] = poly[(i + 1) % poly.length], L = Math.hypot(x2 - x1, z2 - z1);
+      B(g, ZC[k], L + 1.4, .08, 1.4, (x1 + x2) / 2, .22, (z1 + z2) / 2, -Math.atan2(z2 - z1, x2 - x1));
+    });
+  }
   // 主招牌：將軍之屋暨服務中心（先放，app 會用第一個招牌當景點大門）
   sign(g, '勝利星村 V.I.P ZONE', 13, 2.4, 2, 5.6, -14, '#fff6df', '#5b3a24');
   B(g, '#6e4d36', .7, 6.8, .7, -5, 0, -14.4); B(g, '#6e4d36', .7, 6.8, .7, 9, 0, -14.4); B(g, '#4e3523', 16, .9, 1, 2, 6.8, -14.4);

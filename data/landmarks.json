@@ -124,7 +124,95 @@
 434
 ]
 ]
+},
+"zones": {
+"shengli_w": "#2bb0a8",
+"shengli_e": "#2bb0a8",
+"ruins": "#f0a030",
+"chenggong": "#a9c23a",
+"captain": "#a9c23a",
+"sunliren": "#a39a3c"
+},
+"spots": [
+{
+"id": "vic-shengli",
+"kind": "zone",
+"emoji": "🏘️",
+"name": "勝利區",
+"en": "Shengli Zone",
+"x": -80,
+"z": -40,
+"lift": 14,
+"c": "#2bb0a8",
+"desc": "勝利路以南、重慶路到中山路東側的眷舍群，黑瓦木屋與老樹交錯，巷弄裡藏著咖啡館與選物店。",
+"descEn": "The dormitory blocks south of Shengli Road on both sides of Zhongshan Road: black-tiled wooden houses among old trees, with cafés and shops."
+},
+{
+"id": "vic-general",
+"kind": "spot",
+"emoji": "⭐",
+"name": "將軍之屋暨服務中心",
+"en": "General's House & Visitor Center",
+"x": -9,
+"z": -37,
+"lift": 11,
+"c": "#2bb0a8",
+"desc": "藍色屋瓦、白牆紅門的將軍之屋，前有草坪，後方有老榕樹與防空洞，也是園區服務中心。",
+"descEn": "The blue-roofed General's House with a red gate and lawn, an old banyan and an air-raid shelter; also the visitor center."
+},
+{
+"id": "vic-ruins",
+"kind": "zone",
+"emoji": "🧱",
+"name": "遺構公園",
+"en": "Ruins Park",
+"x": -125,
+"z": -140,
+"lift": 9,
+"c": "#f0a030",
+"desc": "勝利路北側只剩牆身的眷舍遺構，田字窗與殘柱之間有裝置藝術《向左走向右走》與《造飛機》。",
+"descEn": "Roofless dormitory walls north of Shengli Road with window frames, posts and the art installations 'Left and Right' and 'Building Planes'."
+},
+{
+"id": "vic-chenggong",
+"kind": "zone",
+"emoji": "🏡",
+"name": "成功區",
+"en": "Chenggong Zone",
+"x": 15,
+"z": 470,
+"lift": 11,
+"c": "#a9c23a",
+"desc": "成功路與中山路口的首批日軍官舍群，沿中山路與忠孝路圍著白色方格圍牆。",
+"descEn": "The first Japanese officers' quarters at Chenggong and Zhongshan Roads, enclosed by white lattice walls."
+},
+{
+"id": "vic-captain",
+"kind": "spot",
+"emoji": "🎖️",
+"name": "第八聯隊隊長官舍",
+"en": "8th Regiment Commander's Residence",
+"x": 81,
+"z": 421,
+"lift": 12,
+"c": "#a9c23a",
+"desc": "中山路東側，白牆配藍色橫條雨淋板、灰色寄棟屋頂與老虎窗的官舍。",
+"descEn": "East of Zhongshan Road: white walls with blue clapboard stripes, a grey hipped roof and a dormer window."
+},
+{
+"id": "vic-sun",
+"kind": "spot",
+"emoji": "🏛️",
+"name": "孫立人將軍行館",
+"en": "General Sun Li-jen's Residence",
+"x": -8,
+"z": 396,
+"lift": 13,
+"c": "#a39a3c",
+"desc": "成功路北側的兩層和洋混合樓（族群音樂館），一樓有木造緣側，旁邊一棵大樟樹。",
+"descEn": "A two-storey Japanese-Western house north of Chenggong Road (now a music hall) with a wooden veranda and a big camphor tree."
 }
+]
 },
 {
 "id": "zhirenting",
